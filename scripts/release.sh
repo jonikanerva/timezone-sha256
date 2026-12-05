@@ -99,7 +99,7 @@ done
 if [[ "$MODE" == release ]]; then
     if [[ -z "$TEAM_ID" ]]; then
         fail "TEAM_ID is not set" \
-            "make release TEAM_ID=<team identifier>  (README.md, section Release, shows where to find the team identifier)"
+            "make release TEAM_ID=<team identifier>  (RELEASE.md shows where to find the team identifier)"
     fi
     if [[ ! "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
         fail "TEAM_ID must be 10 capital letters or digits, found: '$TEAM_ID'" \
@@ -121,7 +121,7 @@ if [[ "$MODE" == release ]]; then
         >"$LOGS/notary-profile.log" 2>&1; then
         show_log "$LOGS/notary-profile.log"
         fail "the notarytool keychain profile '$NOTARY_PROFILE' is missing or its credentials do not work" \
-            "xcrun notarytool store-credentials $NOTARY_PROFILE  (README.md, section Release, one-time step 4)"
+            "xcrun notarytool store-credentials $NOTARY_PROFILE  (RELEASE.md, one-time step 4)"
     fi
     info "notary profile: $NOTARY_PROFILE"
 fi
@@ -398,7 +398,7 @@ else
     cat <<EOF
 
     The package is signed, notarized, and stapled. Nothing is published yet.
-    To publish it, run these commands (README.md, section Release):
+    To publish it, run these commands (RELEASE.md):
 
       git tag -s v$version -m "timezone $version" $commit
       git push origin v$version
