@@ -7,7 +7,8 @@ import os
 ///
 /// While a session is open, event monitors watch for a mouse-down outside the
 /// popover and for the Escape key. On such an event the controller cancels the
-/// session, and the session end callback closes the popover. The header of
+/// session, and the session end callback closes the popover. The panel uses the
+/// Escape key first, to cancel a rename or to clear the search field. The header of
 /// `NSStatusItemExpandedInterfaceDelegate` assigns this job to the app.
 final class StatusItemController: NSObject {
     private static let logger = Logger(
@@ -25,7 +26,8 @@ final class StatusItemController: NSObject {
     private static let escapeKeyCode: UInt16 = 53
 
     private let statusItem: NSStatusItem
-    private let presenter = PopoverPresenter()
+    private let model: PanelModel
+    private let presenter: PopoverPresenter
     private var eventMonitors: [Any] = []
     /// System uptime when the current session began. Events with an earlier
     /// timestamp belong to the click that began the session.
@@ -38,8 +40,10 @@ final class StatusItemController: NSObject {
     /// becomes active itself.
     private var returnsActivationOnEnd = true
 
-    override init() {
+    init(model: PanelModel) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        self.model = model
+        presenter = PopoverPresenter(model: model)
         super.init()
 
         statusItem.autosaveName = "TimezoneStatusItem"
@@ -64,6 +68,8 @@ final class StatusItemController: NSObject {
     func applicationDidBecomeActive() {
         guard statusItem.expandedInterfaceSession != nil else { return }
         presenter.makeKey()
+        // The search field can take focus only after the window becomes key.
+        model.requestSearchFocus()
         Self.logger.notice(
             "App became active, popover key: \(self.presenter.window?.isKeyWindow ?? false, privacy: .public)"
         )
@@ -112,6 +118,12 @@ final class StatusItemController: NSObject {
         guard let session = statusItem.expandedInterfaceSession else { return event }
         if event.type == .keyDown {
             guard event.keyCode == Self.escapeKeyCode else { return event }
+            // The panel uses Escape first to cancel a rename or to clear the
+            // search field. The key never reaches the text fields.
+            if model.handleEscape() {
+                Self.logger.notice("Escape key, handled by the panel")
+                return nil
+            }
             Self.logger.notice("Escape key, cancel requested")
             returnsActivationOnEnd = true
             session.cancel()
@@ -210,6 +222,7 @@ extension StatusItemController: NSStatusItemExpandedInterfaceDelegate {
             return
         }
         sessionBeganAt = now
+        model.popoverDidOpen()
         installEventMonitors()
         activate()
         presenter.show(relativeTo: button)
@@ -224,6 +237,7 @@ extension StatusItemController: NSStatusItemExpandedInterfaceDelegate {
         Self.logger.notice(
             "Expanded interface session ended, animated: \(animated, privacy: .public)")
         removeEventMonitors()
+        model.popoverDidClose()
         presenter.close(animated: animated)
         returnActivation()
     }

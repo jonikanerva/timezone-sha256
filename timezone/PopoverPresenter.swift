@@ -12,9 +12,12 @@ final class PopoverPresenter: NSObject, NSPopoverDelegate {
 
     private let popover = NSPopover()
 
-    override init() {
+    init(model: PanelModel) {
         super.init()
-        let hostingController = NSHostingController(rootView: PopoverContentView())
+        let panel = PanelView(model: model, quit: { NSApp.terminate(nil) })
+        let hostingController = NSHostingController(rootView: panel)
+        // The popover size follows the SwiftUI content, for example when a row,
+        // a search result, or the settings section appears or disappears.
         hostingController.sizingOptions = .preferredContentSize
         popover.contentViewController = hostingController
         // The status item controller decides when the popover closes. It
@@ -53,14 +56,5 @@ final class PopoverPresenter: NSObject, NSPopoverDelegate {
         // animation of the previous session ends. Do not report that close.
         guard !popover.isShown else { return }
         onClose?()
-    }
-}
-
-/// Placeholder content. A later slice adds the slider and the locations.
-struct PopoverContentView: View {
-    var body: some View {
-        Text("Time zones")
-            .padding()
-            .frame(minWidth: 200)
     }
 }
