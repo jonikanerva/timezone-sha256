@@ -44,6 +44,22 @@ struct DayTimelineTests {
         #expect(day.minute(containing: now) == 780)
     }
 
+    @Test("A day that starts at 01:00 in Havana has 1380 minutes")
+    func dayWithoutMidnight() throws {
+        let zone = try TestTime.zone("America/Havana")
+        let calendar = try TestTime.calendar("America/Havana")
+        let now = try TestTime.instant(2026, 3, 8, 12, 0, in: "America/Havana")
+        let day = try timeline(now, "America/Havana")
+        let start = calendar.dateComponents([.day, .hour, .minute], from: day.day.start)
+        #expect(start.day == 8)
+        #expect(start.hour == 1)
+        #expect(start.minute == 0)
+        #expect(!zone.isDaylightSavingTime(for: day.day.start.addingTimeInterval(-1)))
+        #expect(zone.isDaylightSavingTime(for: day.day.start))
+        #expect(day.minuteCount == 1380)
+        #expect(day.minute(containing: now) == 660)
+    }
+
     @Test("Instants increase strictly over the day and round-trip to their minute")
     func instantsIncrease() throws {
         let now = try TestTime.instant(2026, 10, 25, 12, 0, in: "Europe/Helsinki")

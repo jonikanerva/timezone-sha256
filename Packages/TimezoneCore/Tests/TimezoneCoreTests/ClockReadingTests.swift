@@ -74,4 +74,19 @@ struct ClockReadingTests {
         #expect(rows.last?.clock?.text == "9:00 PM")
         #expect(rows.last?.clock?.dayPeriod == .night)
     }
+
+    @Test("Offsets of 5:30 and 5:45 hours sort and show correctly")
+    func partHourOffsets() throws {
+        // The system knows one or both of these names for the India zone.
+        let india = try #require(
+            ["Asia/Kolkata", "Asia/Calcutta"].first { TimeZone(identifier: $0) != nil })
+        let instant = try TestTime.instant(2026, 6, 10, 12, 0, in: "UTC")
+        let list = [
+            Location(timeZoneIdentifier: "Asia/Kathmandu", customName: "A Kathmandu"),
+            Location(timeZoneIdentifier: india, customName: "B India"),
+        ]
+        let rows = list.rows(at: instant, uses24HourClock: false)
+        #expect(rows.map(\.name) == ["B India", "A Kathmandu"])
+        #expect(rows.map(\.clock?.text) == ["5:30 PM", "5:45 PM"])
+    }
 }

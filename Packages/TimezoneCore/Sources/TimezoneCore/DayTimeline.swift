@@ -4,7 +4,7 @@ import Foundation
 ///
 /// A slider value is a count of whole minutes since the start of that day. Minute 0 is
 /// the start of the day. The last minute is `minuteCount - 1`. A day with a daylight
-/// saving change has 1380 or 1500 minutes.
+/// saving change has fewer or more than 1440 minutes, for example 1380 or 1500.
 public struct DayTimeline: Sendable, Equatable {
     /// The day, from its first instant to the first instant of the next day.
     public let day: DateInterval
