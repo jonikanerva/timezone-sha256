@@ -27,7 +27,7 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
   no AppKit and no SwiftUI.
 - **App type:** agent app (`INFOPLIST_KEY_LSUIElement = YES`). No Dock icon,
   no window at launch. An AppKit life cycle (`@main` with
-  `NSApplication.run()`) replaces the SwiftUI `App`.
+  `NSApplication.run()`) starts the app. The app has no SwiftUI `App`.
 
 ## 1. Language and runtime
 
@@ -114,7 +114,7 @@ external package.
 ## 4. Performance budgets
 
 UI frame: 16.7 ms at 60 Hz. Cold start, memory, and bundle size: not
-applicable yet; measure them when the popover exists.
+applicable yet; measure them when the popover has its content.
 
 ## 5. Persistence shape
 
