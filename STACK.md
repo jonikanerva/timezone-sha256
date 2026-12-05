@@ -22,8 +22,12 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
   - The release path (§15).
   - The check gates: `Makefile` and `.swift-format`.
 - Every other surface has the light class.
-- **Critical path:** the main actor, one display frame. The app imports
-  `TimezoneCore`. `TimezoneCore` imports no AppKit and no SwiftUI.
+- **Critical path:** the main actor, one display frame. The app links
+  `TimezoneCore`, but no app source file uses it yet. `TimezoneCore` imports
+  no AppKit and no SwiftUI.
+- **App type:** agent app (`INFOPLIST_KEY_LSUIElement = YES`). No Dock icon,
+  no window at launch. An AppKit life cycle (`@main` with
+  `NSApplication.run()`) replaces the SwiftUI `App`.
 
 ## 1. Language and runtime
 
@@ -46,14 +50,22 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 
 | Concern    | Framework                                    | State                                     |
 | ---------- | -------------------------------------------- | ----------------------------------------- |
-| Views      | SwiftUI                                      | In use (template window)                  |
-| Logic      | `TimezoneCore`, Foundation only              | In use (`DayPeriod`)                      |
+| Menu bar   | AppKit `NSStatusItem`, `NSPopover`           | In use (status item, popover)             |
+| Views      | SwiftUI in `NSHostingController`             | In use (popover content)                  |
+| Logging    | `os.Logger`                                  | In use (status item life cycle)           |
+| Logic      | `TimezoneCore`, Foundation only              | Tests only (`DayPeriod`)                  |
 | Tests      | Swift Testing (`@Test`, `@Suite`, `#expect`) | In use                                    |
 | Formatting | `swift-format`, repo `.swift-format`         | In use, 4-space indentation, no SwiftLint |
 
-Not applicable yet, because no feature uses them: AppKit `NSStatusItem` and
-`NSPopover` (next slice), Observation (`@Observable`), `UserDefaults` (§5),
-`SMAppService.mainApp` (login switch), String Catalog, `os.Logger`.
+Not applicable yet, because no feature uses them: Observation
+(`@Observable`), `UserDefaults` (§5), `SMAppService.mainApp` (login switch),
+String Catalog.
+
+**Status item:** the item opens only through
+`NSStatusItem.expandedInterfaceDelegate` (macOS 27). The button has no target
+and no action, and the item has no `NSMenu`. `PopoverPresenter` is the only
+type that knows `NSPopover`. A main menu with the standard Edit items makes
+the Edit key equivalents work in an agent app.
 
 ## 3. Build and verify commands
 
@@ -127,7 +139,8 @@ None. A new package needs the P2 assessment in its PR and an entry here.
 
 ## 8. Logging and privacy
 
-`os.Logger` per category; location names use `.private`. No crash reporter,
+`os.Logger` with subsystem `com.calmdonut.timezone`, one category per
+area; location names use `.private`. No crash reporter,
 analytics, or telemetry. `PrivacyInfo.xcprivacy`: not applicable yet; add it
 with the first `UserDefaults` access (required-reason API).
 
