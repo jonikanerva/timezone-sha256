@@ -7,9 +7,9 @@ import os
 ///
 /// While a session is open, event monitors watch for a mouse-down outside the
 /// popover and for the Escape key. On such an event the controller cancels the
-/// session, and the session end callback closes the popover. The panel uses the
-/// Escape key first, to cancel a rename or to clear the search field. The header of
-/// `NSStatusItemExpandedInterfaceDelegate` assigns this job to the app.
+/// session, and the session end callback closes the popover. The header of
+/// `NSStatusItemExpandedInterfaceDelegate` assigns this job to the app. The panel
+/// uses the Escape key first, to cancel a rename or to clear the search field.
 final class StatusItemController: NSObject {
     private static let logger = Logger(
         subsystem: "com.calmdonut.timezone", category: "StatusItem")
@@ -18,10 +18,6 @@ final class StatusItemController: NSObject {
     /// saw comes from that same click, for example a click on the item that
     /// closed the popover. The controller cancels such a session.
     private static let sameClickInterval: TimeInterval = 0.4
-
-    /// After a click on the item, AppKit has this much time to end the
-    /// session itself. After that, the controller cancels the session.
-    private static let itemClickGraceInterval: Duration = .milliseconds(300)
 
     private static let escapeKeyCode: UInt16 = 53
 
@@ -154,27 +150,17 @@ final class StatusItemController: NSObject {
         }
         lastMonitoredClickAt = event.timestamp
         if insideItem {
-            // AppKit normally ends the session for a click on the item, as
-            // for a menu. Cancel the session only if AppKit does not end it.
+            // AppKit neither ends nor restarts the session for a click on the
+            // item while the popover is open, so cancel it now. The same-click
+            // guard in the session begin callback stops a reopen.
+            Self.logger.notice("Click on the item, cancel requested")
             returnsActivationOnEnd = true
-            let sessionID = ObjectIdentifier(session)
-            Task { [weak self] in
-                try? await Task.sleep(for: Self.itemClickGraceInterval)
-                self?.cancelSession(ifStillOpen: sessionID)
-            }
+            session.cancel()
         } else {
             Self.logger.notice("Click outside the popover, cancel requested")
             returnsActivationOnEnd = false
             session.cancel()
         }
-    }
-
-    private func cancelSession(ifStillOpen sessionID: ObjectIdentifier) {
-        guard let session = statusItem.expandedInterfaceSession,
-            ObjectIdentifier(session) == sessionID
-        else { return }
-        Self.logger.notice("Session still open after a click on the item, cancel requested")
-        session.cancel()
     }
 
     // MARK: - Activation
