@@ -63,8 +63,9 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 
 **Text:** `timezone/Localizable.xcstrings` holds every user-visible string of
 the app: `Text` literals and `String(localized:)` values for AppKit titles and
-labels. `timezone/timezone-InfoPlist.xcstrings` holds the bundle name. The
-build extracts new strings into the catalogs. Text that `TimezoneCore` makes,
+labels. `timezone/timezone-InfoPlist.xcstrings` holds the bundle name. A
+build in Xcode (`BuildProject`) adds new strings to the catalogs. The `make`
+targets do not change the catalogs. Text that `TimezoneCore` makes,
 for example default location names and time texts, is not in a catalog. No
 `.strings` files.
 
@@ -180,8 +181,9 @@ system status is the only source of truth. The settings do not store the
 state. The panel reads the status when the popover opens and after each
 change. On registers, off unregisters. `LoginItemState` in `TimezoneCore` maps
 the status to the switch value and the text under the switch: an approval
-text for "requires approval", and an error text when a call fails and the
-status differs from the requested value. `LoginItemClient` in the app target
+text for "requires approval", and an error text when the status after a
+change differs from the requested value. A revision counter rebuilds the
+switch after each attempt. VoiceOver announces a new text. `LoginItemClient` in the app target
 is the only type that imports ServiceManagement.
 
 ## 10. Time and time zones
