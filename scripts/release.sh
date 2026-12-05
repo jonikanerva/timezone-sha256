@@ -5,8 +5,12 @@
 # Usage:
 #   scripts/release.sh release   Developer ID signing, notarization, stapled
 #                                ticket. Needs TEAM_ID and NOTARY_PROFILE.
+#                                Runs "git fetch origin main" and needs HEAD
+#                                to be origin/main.
 #   scripts/release.sh dry-run   Ad hoc signing, no notarization. The package
-#                                is NOT distributable.
+#                                is NOT distributable. Makes no network call:
+#                                it skips the fetch, the branch check, and
+#                                the notary service.
 #
 # The Makefile sets XCODE_VERSION and XCODE_BUILD. Run "make release" or
 # "make release-dry-run" instead of this script.
@@ -130,8 +134,16 @@ if [[ -n "$dirty" ]]; then
     info "warning: the git working tree has changes (allowed in a dry run)"
 fi
 branch="$(git rev-parse --abbrev-ref HEAD)"
-if [[ "$MODE" == release && "$branch" != main ]]; then
-    fail "a release must come from the main branch, found: $branch" "git switch main && git pull --ff-only"
+if [[ "$MODE" == release ]]; then
+    if [[ "$branch" != main ]]; then
+        fail "a release must come from the main branch, found: $branch" "git switch main && git pull --ff-only"
+    fi
+    git fetch --quiet origin main ||
+        fail "cannot fetch main from origin" "check the network connection, then run: git fetch origin main"
+    if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+        fail "the local main is not the same commit as origin/main" \
+            "git pull --ff-only, or merge the local commits through a pull request first"
+    fi
 fi
 commit="$(git rev-parse HEAD)"
 info "commit: $commit ($branch)"
@@ -153,6 +165,9 @@ if [[ "$MODE" == release ]]; then
 else
     FINAL_ZIP="$OUT/timezone-$version-dryrun-NOT-DISTRIBUTABLE.zip"
 fi
+# The package gets its final name only after the last check passes. A failed
+# run leaves only the .tmp file.
+TMP_ZIP="$FINAL_ZIP.tmp"
 
 # ------------------------------------------------------------------ archive
 
@@ -165,6 +180,7 @@ mkdir -p "$LOGS"
 signing_settings=(
     CODE_SIGN_STYLE=Manual
     CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+    ENABLE_HARDENED_RUNTIME=YES
     SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
     GCC_TREAT_WARNINGS_AS_ERRORS=YES
 )
@@ -285,6 +301,10 @@ if [[ "$MODE" == release ]]; then
     if [[ "$status" != Accepted ]]; then
         cat "$result" >&2 || true
         show_log "$LOGS/notary-submit.log"
+        if [[ -n "$submission_id" && "$status" == "In Progress" ]]; then
+            fail "the notary service did not finish within 1 hour (status: In Progress)" \
+                "xcrun notarytool wait $submission_id --keychain-profile $NOTARY_PROFILE  (wait for status Accepted), then run make release again"
+        fi
         if [[ -n "$submission_id" ]]; then
             fail "notarization did not succeed (status: ${status:-unknown})" \
                 "xcrun notarytool log $submission_id --keychain-profile $NOTARY_PROFILE  (shows the cause)"
@@ -294,9 +314,22 @@ if [[ "$MODE" == release ]]; then
     fi
 
     step "Staple the ticket"
-    if ! xcrun stapler staple "$APP" >"$LOGS/stapler-staple.log" 2>&1; then
+    # The ticket can reach the ticket service some time after the status
+    # Accepted, so the script tries 3 times.
+    stapled=no
+    for attempt in 1 2 3; do
+        if xcrun stapler staple "$APP" >"$LOGS/stapler-staple.log" 2>&1; then
+            stapled=yes
+            break
+        fi
+        info "stapler staple failed (attempt $attempt of 3)"
+        if [[ "$attempt" -lt 3 ]]; then
+            sleep 30
+        fi
+    done
+    if [[ "$stapled" != yes ]]; then
         show_log "$LOGS/stapler-staple.log"
-        fail "stapler staple failed" "wait some minutes, then run: xcrun stapler staple \"$APP\""
+        fail "stapler staple failed 3 times" "wait some minutes, then run make release again"
     fi
     info "ticket stapled to $APP"
 fi
@@ -304,27 +337,27 @@ fi
 # ----------------------------------------------------------------- package
 
 step "Make the package"
-make_zip "$APP" "$FINAL_ZIP"
-info "package: $FINAL_ZIP"
+make_zip "$APP" "$TMP_ZIP"
+info "unchecked package: $TMP_ZIP"
 
 step "Check the package content"
-zip_entries="$(zipinfo -1 "$FINAL_ZIP")" ||
-    fail "cannot list the content of $FINAL_ZIP" "zipinfo -1 \"$FINAL_ZIP\""
+zip_entries="$(zipinfo -1 "$TMP_ZIP")" ||
+    fail "cannot list the content of $TMP_ZIP" "zipinfo -1 \"$TMP_ZIP\""
 if grep -E '(^|/)\._' <<<"$zip_entries" >/dev/null; then
     fail "the package holds AppleDouble (._) files" "read the make_zip function in scripts/release.sh"
 fi
 mkdir -p "$CHECK_DIR"
-ditto -x -k "$FINAL_ZIP" "$CHECK_DIR" ||
-    fail "cannot extract $FINAL_ZIP" "zipinfo -1 \"$FINAL_ZIP\""
+ditto -x -k "$TMP_ZIP" "$CHECK_DIR" ||
+    fail "cannot extract $TMP_ZIP" "zipinfo -1 \"$TMP_ZIP\""
 entries="$(ls -A "$CHECK_DIR")"
 [[ "$entries" == "timezone.app" ]] ||
-    fail "the package must hold only timezone.app, found: ${entries//$'\n'/ }" "read $FINAL_ZIP"
+    fail "the package must hold only timezone.app, found: ${entries//$'\n'/ }" "read $TMP_ZIP"
 verify_signature "$CHECK_DIR/timezone.app"
 
 if [[ "$MODE" == release ]]; then
     if ! xcrun stapler validate "$CHECK_DIR/timezone.app" >"$LOGS/stapler-validate.log" 2>&1; then
         show_log "$LOGS/stapler-validate.log"
-        fail "the app in the package has no valid stapled ticket" "xcrun stapler staple \"$APP\", then run again"
+        fail "the app in the package has no valid stapled ticket" "wait some minutes, then run make release again"
     fi
     info "stapler validate: valid"
 
@@ -341,8 +374,10 @@ fi
 
 # ----------------------------------------------------------------- summary
 
-sha256="$(shasum -a 256 "$FINAL_ZIP" | awk '{ print $1 }')" ||
-    fail "cannot compute the SHA-256 of $FINAL_ZIP" "shasum -a 256 \"$FINAL_ZIP\""
+sha256="$(shasum -a 256 "$TMP_ZIP" | awk '{ print $1 }')" ||
+    fail "cannot compute the SHA-256 of $TMP_ZIP" "shasum -a 256 \"$TMP_ZIP\""
+mv "$TMP_ZIP" "$FINAL_ZIP" ||
+    fail "cannot rename $TMP_ZIP to $FINAL_ZIP" "check the free disk space and run again"
 
 step "Done"
 info "package: $FINAL_ZIP"
@@ -357,6 +392,7 @@ if [[ "$MODE" == dry-run ]]; then
     Gatekeeper blocks it on other Macs. Do not publish it.
 EOF
 else
+    quoted_zip="$(printf '%q' "$FINAL_ZIP")"
     cat <<EOF
 
     The package is signed, notarized, and stapled. Nothing is published yet.
@@ -364,7 +400,7 @@ else
 
       git tag -s v$version -m "timezone $version" $commit
       git push origin v$version
-      gh release create v$version "$FINAL_ZIP" --verify-tag \\
+      gh release create v$version $quoted_zip --verify-tag \\
         --title "timezone $version" --notes "SHA-256: $sha256"
 EOF
 fi
