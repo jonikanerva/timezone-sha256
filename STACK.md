@@ -7,6 +7,10 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 - **Shape:** one native macOS menu bar app. Project `timezone.xcodeproj`
   (Xcode 27 `project.xcproj` format), app target `timezone`, shared scheme
   `timezone`. The local Swift package `Packages/TimezoneCore` holds the logic.
+- **Product:** the app product is `Timezone.app` (`PRODUCT_NAME =
+  Timezone`). `PRODUCT_MODULE_NAME = timezone` keeps the Swift module name
+  of the target lower-case. The bundle identifier is
+  `com.calmdonut.timezone`.
 - **Tests:** the unit-test target `TimezoneTests` compiles the files in
   `Packages/TimezoneCore/Tests/TimezoneCoreTests`. Xcode does not expose
   package test targets in this project, so the project target runs them.
@@ -288,7 +292,7 @@ None.
   build`.
 - **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
   app is arm64 only, has the hardened runtime flag, and holds only the app
-  sandbox entitlement. The zip holds only `timezone.app`. A failed zip
+  sandbox entitlement. The zip holds only `Timezone.app`. A failed zip
   check leaves no file with the final name. Without a
   Developer ID certificate, `make release TEAM_ID=...` stops in preflight
   with a non-zero exit code and starts no build.
