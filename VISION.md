@@ -24,7 +24,7 @@ that moment.
 
 ## Product Shape
 
-- The menu bar item is the SF Symbol `timelapse` only. The item shows no
+- The menu bar item is the SF Symbol `globe` only. The item shows no
   text.
 - A click on the icon opens the popover. The popover shows these parts, top
   to bottom: the slider, the locations, a divider line, the settings
