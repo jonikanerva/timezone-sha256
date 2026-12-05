@@ -257,8 +257,8 @@ None.
 - **Release command:** `make release TEAM_ID=<team identifier>` runs
   `scripts/release.sh release`. `NOTARY_PROFILE` names the `notarytool`
   keychain profile (default `timezone-notary`). The team identifier and the
-  credentials never go into the repository. README.md, section Release,
-  lists the one-time owner steps.
+  credentials never go into the repository. RELEASE.md lists the one-time
+  owner steps.
 - **Steps:** preflight (Xcode pin, team identifier format, a valid
   "Developer ID Application" identity for the team, the keychain profile
   with `notarytool history`, a clean tree on `main`, `HEAD` equal to
@@ -307,8 +307,8 @@ None.
   `.p12` export.
 - **Publish:** manual, after `make release` succeeds: a signed tag
   `v<version>`, `git push origin v<version>`, and `gh release create
-  v<version> <zip> --verify-tag`. README.md, section Release, lists the
-  commands. The release command does not tag, push, or publish.
+  v<version> <zip> --verify-tag`. RELEASE.md lists the commands. The
+  release command does not tag, push, or publish.
 - **After-release checks:** download the zip from GitHub Releases on
   another user account or another Mac. On first open, macOS shows only
   the "downloaded from the Internet" question with an Open button, and no
@@ -317,7 +317,7 @@ None.
 - **Recovery:** to replace a bad release, publish a new version on GitHub
   Releases. The app has no in-app updater. Users download the new zip. No
   release exists yet. The owner keeps a `.p12` backup of the Developer ID
-  certificate and its private key (README.md, one-time step 5). On a new
+  certificate and its private key (RELEASE.md, one-time step 5). On a new
   Mac, import that file. Without the private key, create a new Developer
   ID certificate.
 - **Data migration:** not applicable yet: no release exists.
