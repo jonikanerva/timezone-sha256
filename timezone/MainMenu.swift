@@ -12,18 +12,27 @@ enum MainMenu {
         applicationItem.submenu = NSMenu()
         mainMenu.addItem(applicationItem)
 
-        let editMenu = NSMenu(title: "Edit")
-        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let editMenu = NSMenu(title: String(localized: "Edit", comment: "Title of the Edit menu"))
+        editMenu.addItem(
+            withTitle: String(localized: "Undo", comment: "Edit menu item"),
+            action: Selector(("undo:")), keyEquivalent: "z")
         let redoItem = editMenu.addItem(
-            withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+            withTitle: String(localized: "Redo", comment: "Edit menu item"),
+            action: Selector(("redo:")), keyEquivalent: "z")
         redoItem.keyEquivalentModifierMask = [.command, .shift]
         editMenu.addItem(.separator())
-        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         editMenu.addItem(
-            withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+            withTitle: String(localized: "Cut", comment: "Edit menu item"),
+            action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         editMenu.addItem(
-            withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+            withTitle: String(localized: "Copy", comment: "Edit menu item"),
+            action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(
+            withTitle: String(localized: "Paste", comment: "Edit menu item"),
+            action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(
+            withTitle: String(localized: "Select All", comment: "Edit menu item"),
+            action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
         let editItem = NSMenuItem()
         editItem.submenu = editMenu

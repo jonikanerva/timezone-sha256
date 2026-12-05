@@ -1,0 +1,138 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@, %@, day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, day"
+          }
+        }
+      }
+    },
+    "%@, %@, night" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, night"
+          }
+        }
+      }
+    },
+    "%@, unknown time zone" : {
+
+    },
+    "24-hour clock" : {
+
+    },
+    "Add %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Add a time zone" : {
+
+    },
+    "Allow the app in System Settings > General > Login Items." : {
+
+    },
+    "Collapsed" : {
+
+    },
+    "Copy" : {
+      "comment" : "Edit menu item"
+    },
+    "Cut" : {
+      "comment" : "Edit menu item"
+    },
+    "Edit" : {
+      "comment" : "Title of the Edit menu"
+    },
+    "Expanded" : {
+
+    },
+    "Location name" : {
+
+    },
+    "Name" : {
+
+    },
+    "No match" : {
+
+    },
+    "Open at login" : {
+
+    },
+    "Paste" : {
+      "comment" : "Edit menu item"
+    },
+    "Quit" : {
+
+    },
+    "Redo" : {
+      "comment" : "Edit menu item"
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Search" : {
+
+    },
+    "Search time zones" : {
+
+    },
+    "Select All" : {
+      "comment" : "Edit menu item"
+    },
+    "Settings" : {
+
+    },
+    "The login item could not be changed." : {
+
+    },
+    "The saved settings come from a newer version of the app. The app uses the default settings." : {
+
+    },
+    "The saved settings could not be read. The app uses the default settings." : {
+
+    },
+    "The settings could not be saved." : {
+
+    },
+    "Time" : {
+
+    },
+    "Time in %@" : {
+
+    },
+    "Time zones" : {
+      "comment" : "Accessibility label of the menu bar item"
+    },
+    "Undo" : {
+      "comment" : "Edit menu item"
+    },
+    "Unknown time zone" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "v%@" : {
+
+    }
+  },
+  "version" : "1.3"
+}
