@@ -7,6 +7,13 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 - **Shape:** one native macOS menu bar app. Project `timezone.xcodeproj`
   (Xcode 27 `project.xcproj` format), app target `timezone`, shared scheme
   `timezone`. The local Swift package `Packages/TimezoneCore` holds the logic.
+- **Product:** the app product is `Timezone.app` (`PRODUCT_NAME =
+  Timezone`). `PRODUCT_MODULE_NAME = timezone` keeps the Swift module name
+  of the target lower-case. The bundle identifier is
+  `com.calmdonut.timezone`.
+- **App icon:** the Icon Composer document `timezone/AppIcon.icon` is the
+  icon source. `swift scripts/make-icon.swift` writes its `icon.json` and
+  `Assets/mark.png`. The build makes all icon sizes from the document.
 - **Tests:** the unit-test target `TimezoneTests` compiles the files in
   `Packages/TimezoneCore/Tests/TimezoneCoreTests`. Xcode does not expose
   package test targets in this project, so the project target runs them.
@@ -90,15 +97,15 @@ state. The app layer injects the time source and the user's time zone.
 
 ## 3. Build and verify commands
 
-| Variable      | Command                | What it runs                                                   |
-| ------------- | ---------------------- | -------------------------------------------------------------- |
-| `$FORMAT_CMD` | `make format`          | `swift-format format --in-place` on `timezone/`, `Packages/`   |
-| `$LINT_CMD`   | `make lint`            | `swift-format lint --strict` on the same paths                 |
-| `$BUILD_CMD`  | `make build`           | `xcodebuild build`, scheme `timezone`, warnings as errors      |
-| `$TEST_CMD`   | `make test`            | `xcodebuild test`, scheme `timezone`, at least one test        |
-| `$VERIFY_CMD` | `make test-all`        | lint, build, entitlements check, test, `gitleaks git`          |
-| (release)     | `make release`         | Developer ID package in `build/release/` (§15)                 |
-| (release)     | `make release-dry-run` | the release build path, ad hoc signed, not distributable (§15) |
+| Variable      | Command                | What it runs                                                             |
+| ------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `$FORMAT_CMD` | `make format`          | `swift-format format --in-place` on `timezone/`, `Packages/`, `scripts/` |
+| `$LINT_CMD`   | `make lint`            | `swift-format lint --strict` on the same paths                           |
+| `$BUILD_CMD`  | `make build`           | `xcodebuild build`, scheme `timezone`, warnings as errors                |
+| `$TEST_CMD`   | `make test`            | `xcodebuild test`, scheme `timezone`, at least one test                  |
+| `$VERIFY_CMD` | `make test-all`        | lint, build, entitlements check, test, `gitleaks git`                    |
+| (release)     | `make release`         | Developer ID package in `build/release/` (§15)                           |
+| (release)     | `make release-dry-run` | the release build path, ad hoc signed, not distributable (§15)           |
 
 **Test count:** `make test` reads the test result summary. The target fails
 when the run has zero tests or zero passed tests.
@@ -288,7 +295,7 @@ None.
   build`.
 - **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
   app is arm64 only, has the hardened runtime flag, and holds only the app
-  sandbox entitlement. The zip holds only `timezone.app`. A failed zip
+  sandbox entitlement. The zip holds only `Timezone.app`. A failed zip
   check leaves no file with the final name. Without a
   Developer ID certificate, `make release TEAM_ID=...` stops in preflight
   with a non-zero exit code and starts no build.

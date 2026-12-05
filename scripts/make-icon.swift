@@ -25,8 +25,9 @@
 //
 // The script writes the same bytes on each run.
 
-import AppKit
+import CoreGraphics
 import Foundation
+import ImageIO
 
 // MARK: - Design values
 

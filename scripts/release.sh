@@ -29,6 +29,8 @@ PROJECT="timezone.xcodeproj"
 SCHEME="timezone"
 TARGET="timezone"
 BUNDLE_ID="com.calmdonut.timezone"
+# The product name of the target. The zip name follows the repository name.
+APP_NAME="Timezone.app"
 EXPECTED_ENTITLEMENTS='{"com.apple.security.app-sandbox":true}'
 SIGNING_IDENTITY="Developer ID Application"
 
@@ -37,7 +39,7 @@ OUT="$ROOT/build/release"
 LOGS="$OUT/logs"
 ARCHIVE="$OUT/timezone.xcarchive"
 APP_DIR="$OUT/app"
-APP="$APP_DIR/timezone.app"
+APP="$APP_DIR/$APP_NAME"
 CHECK_DIR="$OUT/check"
 
 step() { printf '\n==> %s\n' "$*"; }
@@ -205,12 +207,12 @@ info "archive: $ARCHIVE"
 
 step "Copy the app out of the archive"
 
-if [[ ! -d "$ARCHIVE/Products/Applications/timezone.app" ]]; then
-    fail "the archive holds no Products/Applications/timezone.app" \
+if [[ ! -d "$ARCHIVE/Products/Applications/$APP_NAME" ]]; then
+    fail "the archive holds no Products/Applications/$APP_NAME" \
         "check that the target timezone has SKIP_INSTALL = NO, then run again"
 fi
 mkdir -p "$APP_DIR"
-ditto "$ARCHIVE/Products/Applications/timezone.app" "$APP" ||
+ditto "$ARCHIVE/Products/Applications/$APP_NAME" "$APP" ||
     fail "cannot copy the app out of the archive" "check the free disk space and run again"
 info "app: $APP"
 
@@ -350,18 +352,18 @@ mkdir -p "$CHECK_DIR"
 ditto -x -k "$TMP_ZIP" "$CHECK_DIR" ||
     fail "cannot extract $TMP_ZIP" "zipinfo -1 \"$TMP_ZIP\""
 entries="$(ls -A "$CHECK_DIR")"
-[[ "$entries" == "timezone.app" ]] ||
-    fail "the package must hold only timezone.app, found: ${entries//$'\n'/ }" "read $TMP_ZIP"
-verify_signature "$CHECK_DIR/timezone.app"
+[[ "$entries" == "$APP_NAME" ]] ||
+    fail "the package must hold only $APP_NAME, found: ${entries//$'\n'/ }" "read $TMP_ZIP"
+verify_signature "$CHECK_DIR/$APP_NAME"
 
 if [[ "$MODE" == release ]]; then
-    if ! xcrun stapler validate "$CHECK_DIR/timezone.app" >"$LOGS/stapler-validate.log" 2>&1; then
+    if ! xcrun stapler validate "$CHECK_DIR/$APP_NAME" >"$LOGS/stapler-validate.log" 2>&1; then
         show_log "$LOGS/stapler-validate.log"
         fail "the app in the package has no valid stapled ticket" "wait some minutes, then run make release again"
     fi
     info "stapler validate: valid"
 
-    if ! spctl --assess --type execute --verbose=4 "$CHECK_DIR/timezone.app" >"$LOGS/spctl.log" 2>&1; then
+    if ! spctl --assess --type execute --verbose=4 "$CHECK_DIR/$APP_NAME" >"$LOGS/spctl.log" 2>&1; then
         show_log "$LOGS/spctl.log"
         fail "Gatekeeper rejects the app in the package" "read $LOGS/spctl.log"
     fi

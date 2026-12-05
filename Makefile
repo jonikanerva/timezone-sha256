@@ -15,13 +15,13 @@ DERIVED_DATA := build/DerivedData
 PACKAGE := Packages/TimezoneCore
 PACKAGE_SCRATCH := $(CURDIR)/build/spm
 ENTITLEMENTS := timezone/timezone.entitlements
-APP := $(DERIVED_DATA)/Build/Products/Debug/timezone.app
+APP := $(DERIVED_DATA)/Build/Products/Debug/Timezone.app
 APP_ENTITLEMENTS := build/entitlements
 ALLOWED_ENTITLEMENT := com.apple.security.app-sandbox
 IGNORED_ENTITLEMENT := com.apple.security.get-task-allow
 TEST_RESULTS := build/TestResults.xcresult
 TEST_SUMMARY := build/test-summary.json
-SWIFT_SOURCES := timezone Packages
+SWIFT_SOURCES := timezone Packages scripts
 # Release inputs. Give them on the command line or in the environment, never
 # in a committed file: make release TEAM_ID=<team identifier>
 TEAM_ID ?=

@@ -1,6 +1,6 @@
 # timezone
 
-timezone is a menu bar app for macOS.
+Timezone is a menu bar app for macOS.
 The app shows the time in several locations at a glance.
 A slider shows the time in each location at a different time of your day.
 
@@ -27,6 +27,7 @@ Steps:
 2. Run `make test-all`. The command runs all checks and tests.
 3. Open `timezone.xcodeproj` in Xcode.
 4. Select the scheme `timezone` and click Run.
+   The build makes the app `Timezone.app`.
 
 ## Release
 
@@ -116,8 +117,8 @@ Type your macOS login password and click Always Allow.
 
 ## Credits
 
-timezone is a new implementation.
-[Hovrly](https://github.com/tarutin/hovrly) by Alexey Tarutin (Treasy, OU) is the inspiration for timezone.
+Timezone is a new implementation.
+[Hovrly](https://github.com/tarutin/hovrly) by Alexey Tarutin (Treasy, OU) is the inspiration for Timezone.
 This repository contains no Hovrly source files.
 
 ## Licence
