@@ -22,6 +22,11 @@ IGNORED_ENTITLEMENT := com.apple.security.get-task-allow
 TEST_RESULTS := build/TestResults.xcresult
 TEST_SUMMARY := build/test-summary.json
 SWIFT_SOURCES := timezone Packages
+# Release inputs. Give them on the command line or in the environment, never
+# in a committed file: make release TEAM_ID=<team identifier>
+TEAM_ID ?=
+NOTARY_PROFILE ?= timezone-notary
+RELEASE_ENV := XCODE_VERSION='$(XCODE_VERSION)' XCODE_BUILD='$(XCODE_BUILD)'
 
 NICE := nice -n 19
 SWIFT_FORMAT := xcrun swift-format
@@ -30,7 +35,7 @@ XCODEBUILD := $(NICE) xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 	-destination '$(DESTINATION)' -derivedDataPath $(DERIVED_DATA)
 STRICT_SETTINGS := SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES
 
-.PHONY: setup format lint build test light test-all gitleaks entitlements
+.PHONY: setup format lint build test light test-all gitleaks entitlements release release-dry-run
 
 # GNU Make 3.81 (the macOS default) ignores .SHELLFLAGS. For this reason, the
 # test and entitlements recipes start with "set -euo pipefail". Targets run
@@ -123,3 +128,13 @@ entitlements:
 	@echo "entitlements: $(ENTITLEMENTS) and the signed app hold only $(ALLOWED_ENTITLEMENT)"
 
 test-all: lint build entitlements test gitleaks
+
+# Signed, notarized, stapled package in build/release/. STACK.md §15.
+# Does not tag, push, or publish.
+release:
+	@$(RELEASE_ENV) TEAM_ID='$(TEAM_ID)' NOTARY_PROFILE='$(NOTARY_PROFILE)' scripts/release.sh release
+
+# The same build path with ad hoc signing and no notarization. The package is
+# not distributable.
+release-dry-run:
+	@$(RELEASE_ENV) scripts/release.sh dry-run
