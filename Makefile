@@ -21,7 +21,7 @@ ALLOWED_ENTITLEMENT := com.apple.security.app-sandbox
 IGNORED_ENTITLEMENT := com.apple.security.get-task-allow
 TEST_RESULTS := build/TestResults.xcresult
 TEST_SUMMARY := build/test-summary.json
-SWIFT_SOURCES := timezone Packages
+SWIFT_SOURCES := timezone Packages scripts
 # Release inputs. Give them on the command line or in the environment, never
 # in a committed file: make release TEAM_ID=<team identifier>
 TEAM_ID ?=

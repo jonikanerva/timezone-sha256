@@ -97,15 +97,15 @@ state. The app layer injects the time source and the user's time zone.
 
 ## 3. Build and verify commands
 
-| Variable      | Command                | What it runs                                                   |
-| ------------- | ---------------------- | -------------------------------------------------------------- |
-| `$FORMAT_CMD` | `make format`          | `swift-format format --in-place` on `timezone/`, `Packages/`   |
-| `$LINT_CMD`   | `make lint`            | `swift-format lint --strict` on the same paths                 |
-| `$BUILD_CMD`  | `make build`           | `xcodebuild build`, scheme `timezone`, warnings as errors      |
-| `$TEST_CMD`   | `make test`            | `xcodebuild test`, scheme `timezone`, at least one test        |
-| `$VERIFY_CMD` | `make test-all`        | lint, build, entitlements check, test, `gitleaks git`          |
-| (release)     | `make release`         | Developer ID package in `build/release/` (§15)                 |
-| (release)     | `make release-dry-run` | the release build path, ad hoc signed, not distributable (§15) |
+| Variable      | Command                | What it runs                                                             |
+| ------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `$FORMAT_CMD` | `make format`          | `swift-format format --in-place` on `timezone/`, `Packages/`, `scripts/` |
+| `$LINT_CMD`   | `make lint`            | `swift-format lint --strict` on the same paths                           |
+| `$BUILD_CMD`  | `make build`           | `xcodebuild build`, scheme `timezone`, warnings as errors                |
+| `$TEST_CMD`   | `make test`            | `xcodebuild test`, scheme `timezone`, at least one test                  |
+| `$VERIFY_CMD` | `make test-all`        | lint, build, entitlements check, test, `gitleaks git`                    |
+| (release)     | `make release`         | Developer ID package in `build/release/` (§15)                           |
+| (release)     | `make release-dry-run` | the release build path, ad hoc signed, not distributable (§15)           |
 
 **Test count:** `make test` reads the test result summary. The target fails
 when the run has zero tests or zero passed tests.
