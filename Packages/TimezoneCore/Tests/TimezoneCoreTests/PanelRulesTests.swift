@@ -90,3 +90,62 @@ struct ClockPreferenceTests {
         #expect(!ClockPreference.uses24HourClock(for: american.hourCycle))
     }
 }
+
+@Suite("Rename draft")
+struct RenameDraftTests {
+    private let newYork = Location(timeZoneIdentifier: "America/New_York")
+    private let california = Location(
+        timeZoneIdentifier: "America/Los_Angeles", customName: "California")
+
+    @Test("A new name changes the list")
+    func newName() {
+        var list = [newYork]
+        let changed1 = list.applyRenameDraft(id: newYork.id, draft: " Office ")
+        #expect(changed1)
+        #expect(list[0].name == "Office")
+        #expect(list[0].customName == "Office")
+    }
+
+    @Test("An unchanged default name stays a default name")
+    func unchangedDefault() {
+        var list = [newYork]
+        let changed2 = list.applyRenameDraft(id: newYork.id, draft: "New York")
+        #expect(!changed2)
+        let changed3 = list.applyRenameDraft(id: newYork.id, draft: " New York ")
+        #expect(!changed3)
+        #expect(list[0].customName == nil)
+    }
+
+    @Test("An empty draft returns a custom name to the default name")
+    func emptyDraft() {
+        var list = [california]
+        let changed4 = list.applyRenameDraft(id: california.id, draft: "  ")
+        #expect(changed4)
+        #expect(list[0].customName == nil)
+        #expect(list[0].name == "Los Angeles")
+    }
+
+    @Test("An unknown id changes nothing")
+    func unknownID() {
+        var list = [newYork]
+        let changed5 = list.applyRenameDraft(id: california.id, draft: "Office")
+        #expect(!changed5)
+        #expect(list == [newYork])
+    }
+}
+
+@Suite("Slider mapping, long day")
+struct LongDaySliderTests {
+    @Test("The slider range follows a 25-hour day")
+    func longDay() throws {
+        let now = try TestTime.instant(2026, 10, 25, 12, 0, in: "Europe/Helsinki")
+        let day = try #require(
+            DayTimeline(containing: now, in: try TestTime.zone("Europe/Helsinki")))
+        #expect(day.sliderBounds == 0...1499)
+        #expect(day.minute(forSliderValue: 1499.4) == 1499)
+        #expect(day.minute(forSliderValue: 1600) == 1499)
+        // Minute 1499 is 23:59 local time, after the extra hour.
+        let lastMinute = try TestTime.instant(2026, 10, 25, 23, 59, in: "Europe/Helsinki")
+        #expect(day.displayedInstant(now: now, scrubMinute: 1499) == lastMinute)
+    }
+}
