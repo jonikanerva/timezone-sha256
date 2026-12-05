@@ -1,15 +1,14 @@
 import SwiftUI
 import TimezoneCore
 
-/// The popover content, top to bottom: the slider, the locations, the search, and the
-/// settings. The panel never scrolls. Its height follows the content.
+/// The popover content, top to bottom: the slider, the locations, and the settings
+/// section, which holds the search. The panel never scrolls. Its height follows the
+/// content.
 struct PanelView: View {
     static let width: CGFloat = 320
 
     @Bindable var model: PanelModel
     let quit: () -> Void
-
-    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -18,17 +17,11 @@ struct PanelView: View {
             if let notice = model.notice {
                 NoticeView(notice: notice)
             }
-            SearchSection(model: model, isFocused: $isSearchFocused)
-            Divider()
             SettingsSection(model: model, quit: quit)
         }
         .padding(16)
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
-        .defaultFocus($isSearchFocused, true)
-        .onChange(of: model.searchFocusRequest) {
-            isSearchFocused = true
-        }
     }
 }
 
@@ -110,10 +103,12 @@ private struct NoticeView: View {
     }
 }
 
-/// The search field and at most five results under it.
+/// The search field and at most five results under it. The field takes focus when it
+/// appears, that is when the settings section opens.
 private struct SearchSection: View {
     @Bindable var model: PanelModel
-    var isFocused: FocusState<Bool>.Binding
+
+    @FocusState private var isFocused: Bool
 
     private var hasQuery: Bool {
         !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -125,8 +120,10 @@ private struct SearchSection: View {
                 Text("Search")
             }
             .textFieldStyle(.roundedBorder)
-            .focused(isFocused)
+            .focused($isFocused)
             .onSubmit(model.addFirstResult)
+            .onAppear { isFocused = true }
+            .onChange(of: model.searchFocusRequest) { isFocused = true }
             .accessibilityLabel(Text("Search time zones"))
 
             if hasQuery {
@@ -174,7 +171,9 @@ private struct SearchResultRow: View {
     }
 }
 
-/// The settings section. It is collapsed each time the popover opens.
+/// The settings section: a chevron button with no visible text, and under it the
+/// search, the 24-hour switch, Quit, and the version text. The section is closed each
+/// time the popover opens.
 private struct SettingsSection: View {
     @Bindable var model: PanelModel
     let quit: () -> Void
@@ -184,18 +183,14 @@ private struct SettingsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Button {
-                model.isSettingsExpanded.toggle()
+                model.setSettingsExpanded(!model.isSettingsExpanded)
             } label: {
-                HStack {
-                    Text("Settings")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .rotationEffect(.degrees(model.isSettingsExpanded ? 90 : 0))
-                        .foregroundStyle(.secondary)
-                }
-                .contentShape(Rectangle())
+                Image(systemName: model.isSettingsExpanded ? "chevron.up" : "chevron.down")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 16)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Settings"))
@@ -203,6 +198,8 @@ private struct SettingsSection: View {
                 model.isSettingsExpanded ? Text("Expanded") : Text("Collapsed"))
 
             if model.isSettingsExpanded {
+                SearchSection(model: model)
+
                 HStack {
                     Text("24-hour clock")
                     Spacer()
@@ -217,13 +214,13 @@ private struct SettingsSection: View {
                 // The open at login switch comes here in the next slice.
 
                 HStack {
-                    Text("v\(versionText)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
                     Button(action: quit) {
                         Text("Quit")
                     }
+                    Spacer()
+                    Text("v\(versionText)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -248,18 +245,17 @@ private struct SettingsSection: View {
         }
     }
 
-    #Preview("Panel, light") {
+    #Preview("Panel, section closed") {
         PanelView(model: .preview(), quit: {})
             .background(.background)
-            .environment(\.colorScheme, .light)
     }
 
-    #Preview("Panel, dark, search and settings") {
+    #Preview("Panel, section open, 12-hour clock") {
         let model = PanelModel.preview()
+        model.uses24HourClock = false
+        model.setSettingsExpanded(true)
         model.searchText = "san"
-        model.isSettingsExpanded = true
         return PanelView(model: model, quit: {})
             .background(.background)
-            .environment(\.colorScheme, .dark)
     }
 #endif

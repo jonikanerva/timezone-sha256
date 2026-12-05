@@ -35,7 +35,8 @@ final class PanelModel {
     private(set) var renamingID: Location.ID?
     var renameDraft = ""
 
-    var isSettingsExpanded = false
+    /// The settings section, which also holds the search. Use `setSettingsExpanded(_:)`.
+    private(set) var isSettingsExpanded = false
 
     /// Changes each time the search field must take keyboard focus.
     private(set) var searchFocusRequest = 0
@@ -121,6 +122,8 @@ final class PanelModel {
             return Double(scrubMinute ?? timeline.minute(containing: now))
         }
         set {
+            // An arrow key or VoiceOver change sends no release. The chosen value
+            // then stays while the popover is open. A close returns it to now.
             guard let timeline else { return }
             scrubMinute = timeline.minute(forSliderValue: newValue)
         }
@@ -136,6 +139,8 @@ final class PanelModel {
 
     // MARK: - Popover life cycle
 
+    /// No text field takes focus on open. The search field takes focus when the
+    /// settings section opens.
     func popoverDidOpen() {
         isSettingsExpanded = false
         renamingID = nil
@@ -143,17 +148,32 @@ final class PanelModel {
         searchText = ""
         refreshNow()
         startMinuteTicks()
-        requestSearchFocus()
     }
 
+    /// A close saves an active rename, returns the slider to now, and clears the search.
     func popoverDidClose() {
         tickTask?.cancel()
         tickTask = nil
+        saveActiveRename()
         scrubMinute = nil
-        renamingID = nil
+        isSettingsExpanded = false
+        searchText = ""
     }
 
+    /// Opens or closes the settings section. A close clears the search text.
+    func setSettingsExpanded(_ expanded: Bool) {
+        isSettingsExpanded = expanded
+        if expanded {
+            requestSearchFocus()
+        } else {
+            searchText = ""
+        }
+    }
+
+    /// Asks the search field for focus. Does nothing while the settings section,
+    /// which holds the search field, is closed.
     func requestSearchFocus() {
+        guard isSettingsExpanded else { return }
         searchFocusRequest &+= 1
     }
 
@@ -172,8 +192,13 @@ final class PanelModel {
     }
 
     private func refreshNow() {
+        let previousDay = timeline?.day
         now = currentDate()
         timeZone = currentTimeZone()
+        // At midnight a slider minute belongs to the old day. Return to now.
+        if timeline?.day != previousDay {
+            scrubMinute = nil
+        }
     }
 
     private func startMinuteTicks() {
@@ -221,7 +246,9 @@ final class PanelModel {
         requestSearchFocus()
     }
 
+    /// Starts a rename. An active rename of another row is saved first.
     func beginRename(_ id: Location.ID) {
+        saveActiveRename()
         guard let location = settings.locations.first(where: { $0.id == id }) else { return }
         renameDraft = location.name
         renamingID = id
@@ -231,16 +258,21 @@ final class PanelModel {
     /// example after Escape.
     func commitRename(_ id: Location.ID) {
         guard renamingID == id else { return }
-        renamingID = nil
-        if let location = settings.locations.first(where: { $0.id == id }),
-            location.name != renameDraft
-        {
-            settings.locations.renameLocation(id: id, to: renameDraft)
-            save()
-        }
+        saveActiveRename()
         requestSearchFocus()
     }
 
+    /// Saves the draft of the active rename and ends the rename. Moves no focus.
+    /// Only Escape discards a draft; every other way out of the field saves it.
+    private func saveActiveRename() {
+        guard let id = renamingID else { return }
+        renamingID = nil
+        if settings.locations.applyRenameDraft(id: id, draft: renameDraft) {
+            save()
+        }
+    }
+
+    /// Discards the draft. Only the Escape key calls this.
     func cancelRename() {
         renamingID = nil
         requestSearchFocus()

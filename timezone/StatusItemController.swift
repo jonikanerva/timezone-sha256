@@ -45,7 +45,7 @@ final class StatusItemController: NSObject {
         statusItem.autosaveName = "TimezoneStatusItem"
         if let button = statusItem.button {
             let label = "Time zones"
-            let image = NSImage(systemSymbolName: "clock", accessibilityDescription: label)
+            let image = NSImage(systemSymbolName: "timelapse", accessibilityDescription: label)
             image?.isTemplate = true
             button.image = image
             button.setAccessibilityLabel(label)
@@ -64,8 +64,6 @@ final class StatusItemController: NSObject {
     func applicationDidBecomeActive() {
         guard statusItem.expandedInterfaceSession != nil else { return }
         presenter.makeKey()
-        // The search field can take focus only after the window becomes key.
-        model.requestSearchFocus()
         Self.logger.notice(
             "App became active, popover key: \(self.presenter.window?.isKeyWindow ?? false, privacy: .public)"
         )
@@ -114,6 +112,13 @@ final class StatusItemController: NSObject {
         guard let session = statusItem.expandedInterfaceSession else { return event }
         if event.type == .keyDown {
             guard event.keyCode == Self.escapeKeyCode else { return event }
+            // An input method (for example Japanese) uses Escape to drop text
+            // that is not committed yet. Give the key to the text field then.
+            if let textView = event.window?.firstResponder as? NSTextView,
+                textView.hasMarkedText()
+            {
+                return event
+            }
             // The panel uses Escape first to cancel a rename or to clear the
             // search field. The key never reaches the text fields.
             if model.handleEscape() {
