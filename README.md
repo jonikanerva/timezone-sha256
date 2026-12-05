@@ -1,17 +1,30 @@
-# timezone
+<img src=".github/readme-icon.png" width="128" alt="Timezone app icon">
 
-Timezone is a menu bar app for macOS.
-The app shows the time in several locations at a glance.
-A slider shows the time in each location at a different time of your day.
+# Timezone
+
+Timezone is a macOS menu bar app that shows the time in several time zones at a glance.
+A slider answers the question "What time is it there when it is X here?".
+
+## Features
+
+- All locations are visible at once. The popover never scrolls.
+- The time slider moves over the current day. Each location shows its time at the slider value. On release, the times return to the current time.
+- Each location shows its time in a day pill with a sun or in a night pill with a moon.
+- The list sorts the locations west to east automatically.
+- The search finds time zones in the system time zone list. You give each location a custom name.
+- The clock uses the 12-hour or the 24-hour format.
+- The app can open at login.
+
+## Privacy
+
+- All data stays on the device.
+- The app uses no network.
+- The app has no analytics and no telemetry.
+- The app runs in the App Sandbox.
 
 ## Requirements
 
 - macOS 27 or later.
-
-## Status
-
-The app is in development.
-No release is available yet.
 
 ## Build from source
 
@@ -24,18 +37,12 @@ You need:
 Steps:
 
 1. Run `make setup`. The command checks the tools.
-2. Run `make test-all`. The command runs all checks and tests.
-3. Open `timezone.xcodeproj` in Xcode.
-4. Select the scheme `timezone` and click Run.
-   The build makes the app `Timezone.app`.
+2. Run `make build`. The command builds the app.
+   The Debug build of the app is `build/DerivedData/Build/Products/Debug/Timezone.app`.
 
-## Credits
-
-Timezone is a new implementation.
-[Hovrly](https://github.com/tarutin/hovrly) by Alexey Tarutin (Treasy, OU) is the inspiration for Timezone.
-This repository contains no Hovrly source files.
+Maintainers make releases with the steps in [RELEASE.md](RELEASE.md).
 
 ## Licence
 
-timezone uses the MIT License.
+Timezone uses the MIT License.
 See [LICENSE](LICENSE).
