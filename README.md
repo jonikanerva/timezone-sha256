@@ -39,6 +39,9 @@ Steps:
 1. Run `make setup`. The command checks the tools.
 2. Run `make build`. The command builds the app.
    The Debug build of the app is `build/DerivedData/Build/Products/Debug/Timezone.app`.
+3. Run `make install`. The command builds the app and puts `Timezone.app` in `/Applications`.
+   The build has an ad hoc signature, so it runs only on this Mac.
+   Quit the app before you run the command again.
 
 Maintainers make releases with the steps in [RELEASE.md](RELEASE.md).
 
