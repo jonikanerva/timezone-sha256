@@ -11,6 +11,9 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
   Timezone`). `PRODUCT_MODULE_NAME = timezone` keeps the Swift module name
   of the target lower-case. The bundle identifier is
   `com.calmdonut.timezone`.
+- **App icon:** the Icon Composer document `timezone/AppIcon.icon` is the
+  icon source. `swift scripts/make-icon.swift` writes its `icon.json` and
+  `Assets/mark.png`. The build makes all icon sizes from the document.
 - **Tests:** the unit-test target `TimezoneTests` compiles the files in
   `Packages/TimezoneCore/Tests/TimezoneCoreTests`. Xcode does not expose
   package test targets in this project, so the project target runs them.
