@@ -50,11 +50,12 @@ fail() {
 
 # make_zip <app> <zip>: the --norsrc, --noextattr, and --noacl options keep
 # local metadata (for example com.apple.provenance) out of the package. With
-# that metadata, ditto adds "._" files, and a plain unzip tool then puts them
-# into the bundle and breaks the signature. The stapled ticket is a normal
+# that metadata, ditto adds "._" files. The unzip command then puts them into
+# the bundle, and codesign reports "a sealed resource is missing or invalid". The stapled ticket is a normal
 # file in the bundle, so the package keeps it.
 make_zip() {
-    ditto -c -k --norsrc --noextattr --noacl --keepParent "$1" "$2"
+    ditto -c -k --norsrc --noextattr --noacl --keepParent "$1" "$2" ||
+        fail "cannot make the zip $2" "check the free disk space and run again"
 }
 
 # show_log <file>: prints the end of a log file after a failed command.
@@ -114,7 +115,7 @@ if [[ "$MODE" == release ]]; then
         >"$LOGS/notary-profile.log" 2>&1; then
         show_log "$LOGS/notary-profile.log"
         fail "the notarytool keychain profile '$NOTARY_PROFILE' is missing or its credentials do not work" \
-            "xcrun notarytool store-credentials $NOTARY_PROFILE  (README.md, section Release, step 3)"
+            "xcrun notarytool store-credentials $NOTARY_PROFILE  (README.md, section Release, one-time step 4)"
     fi
     info "notary profile: $NOTARY_PROFILE"
 fi
@@ -193,7 +194,8 @@ if [[ ! -d "$ARCHIVE/Products/Applications/timezone.app" ]]; then
         "check that the target timezone has SKIP_INSTALL = NO, then run again"
 fi
 mkdir -p "$APP_DIR"
-ditto "$ARCHIVE/Products/Applications/timezone.app" "$APP"
+ditto "$ARCHIVE/Products/Applications/timezone.app" "$APP" ||
+    fail "cannot copy the app out of the archive" "check the free disk space and run again"
 info "app: $APP"
 
 # ------------------------------------------------------------ verification
@@ -247,8 +249,10 @@ verify_signature() {
 
     local plist="$app/Contents/Info.plist"
     local bundle_id app_version
-    bundle_id="$(plutil -extract CFBundleIdentifier raw -o - "$plist")"
-    app_version="$(plutil -extract CFBundleShortVersionString raw -o - "$plist")"
+    bundle_id="$(plutil -extract CFBundleIdentifier raw -o - "$plist")" ||
+        fail "cannot read CFBundleIdentifier from $plist" "plutil -p \"$plist\""
+    app_version="$(plutil -extract CFBundleShortVersionString raw -o - "$plist")" ||
+        fail "cannot read CFBundleShortVersionString from $plist" "plutil -p \"$plist\""
     [[ "$bundle_id" == "$BUNDLE_ID" ]] ||
         fail "the bundle identifier must be $BUNDLE_ID, found: $bundle_id" "check PRODUCT_BUNDLE_IDENTIFIER"
     [[ "$app_version" == "$version" ]] ||
@@ -304,11 +308,14 @@ make_zip "$APP" "$FINAL_ZIP"
 info "package: $FINAL_ZIP"
 
 step "Check the package content"
-if zipinfo -1 "$FINAL_ZIP" | grep -E '(^|/)\._' >/dev/null; then
+zip_entries="$(zipinfo -1 "$FINAL_ZIP")" ||
+    fail "cannot list the content of $FINAL_ZIP" "zipinfo -1 \"$FINAL_ZIP\""
+if grep -E '(^|/)\._' <<<"$zip_entries" >/dev/null; then
     fail "the package holds AppleDouble (._) files" "read the make_zip function in scripts/release.sh"
 fi
 mkdir -p "$CHECK_DIR"
-ditto -x -k "$FINAL_ZIP" "$CHECK_DIR"
+ditto -x -k "$FINAL_ZIP" "$CHECK_DIR" ||
+    fail "cannot extract $FINAL_ZIP" "zipinfo -1 \"$FINAL_ZIP\""
 entries="$(ls -A "$CHECK_DIR")"
 [[ "$entries" == "timezone.app" ]] ||
     fail "the package must hold only timezone.app, found: ${entries//$'\n'/ }" "read $FINAL_ZIP"
@@ -334,7 +341,8 @@ fi
 
 # ----------------------------------------------------------------- summary
 
-sha256="$(shasum -a 256 "$FINAL_ZIP" | awk '{ print $1 }')"
+sha256="$(shasum -a 256 "$FINAL_ZIP" | awk '{ print $1 }')" ||
+    fail "cannot compute the SHA-256 of $FINAL_ZIP" "shasum -a 256 \"$FINAL_ZIP\""
 
 step "Done"
 info "package: $FINAL_ZIP"

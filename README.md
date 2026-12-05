@@ -92,7 +92,7 @@ You need a membership in the Apple Developer Program.
    make release TEAM_ID=<team identifier>
    ```
 
-   If you used a profile name other than `timezone-notary` in step 4, add `NOTARY_PROFILE=<name>`.
+   If you used a profile name other than `timezone-notary` in one-time step 4, add `NOTARY_PROFILE=<name>`.
    Each failure shows the cause and the command that fixes it.
    On success, the command shows the path of the zip (`build/release/timezone-<version>.zip`) and its SHA-256.
 4. Publish the zip.
