@@ -22,8 +22,12 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
   - The release path (§15).
   - The check gates: `Makefile` and `.swift-format`.
 - Every other surface has the light class.
-- **Critical path:** the main actor, one display frame. The app imports
-  `TimezoneCore`. `TimezoneCore` imports no AppKit and no SwiftUI.
+- **Critical path:** the main actor, one display frame. The app links
+  `TimezoneCore`, but no app source file uses it yet. `TimezoneCore` imports
+  no AppKit and no SwiftUI.
+- **App type:** agent app (`INFOPLIST_KEY_LSUIElement = YES`). No Dock icon,
+  no window at launch. An AppKit life cycle (`@main` with
+  `NSApplication.run()`) starts the app. The app has no SwiftUI `App`.
 
 ## 1. Language and runtime
 
@@ -46,14 +50,27 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 
 | Concern    | Framework                                    | State                                     |
 | ---------- | -------------------------------------------- | ----------------------------------------- |
-| Views      | SwiftUI                                      | In use (template window)                  |
-| Logic      | `TimezoneCore`, Foundation only              | In use (`DayPeriod`)                      |
+| Menu bar   | AppKit `NSStatusItem`, `NSPopover`           | In use (status item, popover)             |
+| Views      | SwiftUI in `NSHostingController`             | In use (popover content)                  |
+| Logging    | `os.Logger`                                  | In use (status item life cycle)           |
+| Logic      | `TimezoneCore`, Foundation only              | Tests only (`DayPeriod`)                  |
 | Tests      | Swift Testing (`@Test`, `@Suite`, `#expect`) | In use                                    |
 | Formatting | `swift-format`, repo `.swift-format`         | In use, 4-space indentation, no SwiftLint |
 
-Not applicable yet, because no feature uses them: AppKit `NSStatusItem` and
-`NSPopover` (next slice), Observation (`@Observable`), `UserDefaults` (§5),
-`SMAppService.mainApp` (login switch), String Catalog, `os.Logger`.
+Not applicable yet, because no feature uses them: Observation
+(`@Observable`), `UserDefaults` (§5), `SMAppService.mainApp` (login switch),
+String Catalog.
+
+**Status item:** the item opens only through
+`NSStatusItem.expandedInterfaceDelegate` (macOS 27). The button has no target
+and no action, and the item has no `NSMenu`. `PopoverPresenter` is the only
+type that knows `NSPopover`. While a session is open, `NSEvent` monitors
+watch mouse-down events (global and local) and the Escape key (local). A
+click outside the popover or the Escape key cancels the session. The global
+mouse monitor needs no Accessibility permission. The popover asks for
+activation with `NSApp.activate()` and gives activation back to the
+previous app when it closes. A main menu with the standard Edit items makes
+the Edit key equivalents work in an agent app.
 
 ## 3. Build and verify commands
 
@@ -102,7 +119,7 @@ external package.
 ## 4. Performance budgets
 
 UI frame: 16.7 ms at 60 Hz. Cold start, memory, and bundle size: not
-applicable yet; measure them when the popover exists.
+applicable yet; measure them when the popover has its content.
 
 ## 5. Persistence shape
 
@@ -127,13 +144,16 @@ None. A new package needs the P2 assessment in its PR and an entry here.
 
 ## 8. Logging and privacy
 
-`os.Logger` per category; location names use `.private`. No crash reporter,
+`os.Logger` with subsystem `com.calmdonut.timezone`, one category per
+area; location names use `.private`. No crash reporter,
 analytics, or telemetry. `PrivacyInfo.xcprivacy`: not applicable yet; add it
 with the first `UserDefaults` access (required-reason API).
 
 ## 9. Background and lifecycle
 
-No background work, no helper, no timer. Login item: not applicable yet.
+No background work, no helper, no repeating timer. One delay of 300 ms runs
+after a click on the status item while the popover is open. Login item: not
+applicable yet.
 
 ## 10. Time and time zones
 
@@ -168,8 +188,10 @@ None.
 **Manual check list** (macOS 27.2, run when a change touches the UI):
 
 1. The app launches.
-2. When the status item exists: a click opens the popover, a click outside
-   closes it, and the keyboard opens and closes it.
+2. A click on the item opens the popover. A click on the item, elsewhere in
+   the menu bar, or anywhere outside the popover closes it, and so does the
+   Escape key. The next click on the item opens it again. The keyboard opens
+   and closes it.
 3. VoiceOver reads a label for each control. Light and dark appearance.
 
 ## 15. Release, recovery, and maintenance
