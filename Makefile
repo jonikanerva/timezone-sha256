@@ -27,6 +27,9 @@ SWIFT_SOURCES := timezone Packages scripts
 TEAM_ID ?=
 NOTARY_PROFILE ?= timezone-notary
 RELEASE_ENV := XCODE_VERSION='$(XCODE_VERSION)' XCODE_BUILD='$(XCODE_BUILD)'
+# make install copies the app here: make install INSTALL_DIR=<folder>
+INSTALL_DIR ?= /Applications
+APP_NAME := $(notdir $(APP))
 
 NICE := nice -n 19
 SWIFT_FORMAT := xcrun swift-format
@@ -35,7 +38,7 @@ XCODEBUILD := $(NICE) xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 	-destination '$(DESTINATION)' -derivedDataPath $(DERIVED_DATA)
 STRICT_SETTINGS := SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES
 
-.PHONY: setup format lint build test light test-all gitleaks entitlements release release-dry-run
+.PHONY: setup format lint build test light test-all gitleaks entitlements release release-dry-run install
 
 # GNU Make 3.81 (the macOS default) ignores .SHELLFLAGS. For this reason, the
 # test and entitlements recipes start with "set -euo pipefail". Targets run
@@ -138,3 +141,17 @@ release:
 # not distributable.
 release-dry-run:
 	@$(RELEASE_ENV) scripts/release.sh dry-run
+
+# Builds the app with the dry-run release path and copies it to INSTALL_DIR.
+# The app has an ad hoc signature and runs only on this Mac. STACK.md §15.
+# The inputs reach the script through the environment, never in the recipe
+# text, so that quotes, spaces, and "$" in a path stay unchanged. $(value)
+# stops make from expanding the path. INSTALL_DIR itself is not exported,
+# because make would expand it.
+unexport INSTALL_DIR
+install: export TIMEZONE_INSTALL_DIR := $(value INSTALL_DIR)
+install: export TIMEZONE_APP_NAME := $(value APP_NAME)
+install: export TIMEZONE_XCODE_VERSION := $(value XCODE_VERSION)
+install: export TIMEZONE_XCODE_BUILD := $(value XCODE_BUILD)
+install:
+	@scripts/install.sh

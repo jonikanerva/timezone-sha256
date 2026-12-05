@@ -106,6 +106,7 @@ state. The app layer injects the time source and the user's time zone.
 | `$VERIFY_CMD` | `make test-all`        | lint, build, entitlements check, test, `gitleaks git`                    |
 | (release)     | `make release`         | Developer ID package in `build/release/` (§15)                           |
 | (release)     | `make release-dry-run` | the release build path, ad hoc signed, not distributable (§15)           |
+| (install)     | `make install`         | the dry-run release build, copied to `/Applications` (§15)               |
 
 **Test count:** `make test` reads the test result summary. The target fails
 when the run has zero tests or zero passed tests.
@@ -293,6 +294,12 @@ None.
   `timezone-<version>-dryrun-NOT-DISTRIBUTABLE.zip` is not distributable.
   Run both release targets outside the Claude Code sandbox, as `make
   build`.
+- **Local install:** `make install` runs the dry-run release build and
+  copies `Timezone.app` to `INSTALL_DIR` (default `/Applications`). The
+  copy replaces an earlier copy there. The app has an ad hoc signature, runs
+  only on this Mac, and is not distributable. The command refuses when the
+  app runs from the destination. Run it outside the Claude Code sandbox, as
+  `make build`.
 - **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
   app is arm64 only, has the hardened runtime flag, and holds only the app
   sandbox entitlement. The zip holds only `Timezone.app`. A failed zip
