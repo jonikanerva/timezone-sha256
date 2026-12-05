@@ -27,11 +27,16 @@ that moment.
 - The menu bar item is the SF Symbol `timelapse` only. The item shows no
   text.
 - A click on the icon opens the popover. The popover shows these parts, top
-  to bottom: the slider, the locations, the settings section.
+  to bottom: the slider, the locations, a divider line, the settings
+  section.
+- A click outside the popover closes the popover. This includes a click on
+  the item, elsewhere in the menu bar, or anywhere on the screen.
 - The popover never scrolls. The popover grows with the list of locations.
 - The slider moves the time between 0 and 24 hours of the current day in
   the user's own time zone. All locations show their time for the slider
   value. On release, the slider returns to the current time.
+- A line above the slider shows the name of the user's time zone and the
+  slider time.
 - Each location row has a rounded pill and the location name to the right
   of the pill. The pill shows a sun or moon symbol and the time.
 - A day pill is yellow with dark text. A night pill is dark blue with light
@@ -45,10 +50,13 @@ that moment.
 - The search finds time zones in the system time zone list. The user adds a
   location from the search results. The user gives each location a custom
   name.
+- A thin grey divider line sits directly above the chevron button, between
+  the locations and the settings section. The line is always visible.
 - The settings section is collapsed each time the popover opens. A chevron
   button with no visible text opens and closes the section. The section
   contains, top to bottom: the search with its results, the 24-hour switch,
-  the open at login switch, the Quit button, and the app version text.
+  the open at login switch, and a line with the Quit button at the left and
+  the app version text at the right.
 - No text field takes focus when the popover opens. The search field takes
   focus when the settings section opens. A close of the section clears the
   search text.
