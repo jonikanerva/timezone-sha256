@@ -230,13 +230,17 @@ None.
   lists the one-time owner steps.
 - **Steps:** preflight (Xcode pin, team identifier format, a valid
   "Developer ID Application" identity for the team, the keychain profile
-  with `notarytool history`, a clean tree on `main`, `MARKETING_VERSION`, no
-  tag for the version) → Release archive with Developer ID signing and
-  `--timestamp` → copy the app out of the archive → signature check → zip
-  → `notarytool submit --wait`, status must be `Accepted` → `stapler
-  staple` → final zip `build/release/timezone-<version>.zip` → check the
-  app in the final zip again, `stapler validate`, `spctl --assess --type
-  execute` (source "Notarized Developer ID") → path and SHA-256.
+  with `notarytool history`, a clean tree on `main`, `HEAD` equal to
+  `origin/main` after `git fetch origin main`, `MARKETING_VERSION`, no tag
+  for the version) → Release archive with Developer ID signing,
+  `ENABLE_HARDENED_RUNTIME=YES`, and `--timestamp` → copy the app out of
+  the archive → signature check → zip → `notarytool submit --wait
+  --timeout 1h`, status must be `Accepted` → `stapler staple`, at most 3
+  tries → zip `timezone-<version>.zip.tmp` → check the app in that zip
+  again, `stapler validate`, `spctl --assess --type execute` (source
+  "Notarized Developer ID") → rename to
+  `build/release/timezone-<version>.zip` → path and SHA-256. A failed run
+  leaves no file with the final name.
 - **Signature check:** `codesign --verify --deep --strict`, the hardened
   runtime flag, the Developer ID authority and team, a secure timestamp,
   signed entitlements exactly `{"com.apple.security.app-sandbox": true}`
@@ -247,34 +251,44 @@ None.
   The script fails when the zip holds `._` files.
 - **Failure:** each step stops the run with the cause and the fix command.
   A missing team identifier, certificate, or keychain profile stops the
-  run in preflight, before the build.
+  run in preflight, before the build. After a notarization timeout, the
+  script prints the `notarytool wait` command. A rerun builds and
+  notarizes again.
 - **Dry run:** `make release-dry-run` runs the same archive, copy,
-  signature check, zip, and zip check with an ad hoc signature. It skips
-  the team, the identity, the profile, notarization, stapling, and
+  signature check, zip, zip check, and rename with an ad hoc signature.
+  It makes no network call: it skips the team, the identity, the profile,
+  the `main` and `origin/main` checks, notarization, stapling, and
   Gatekeeper. A dirty tree gives a warning. The zip
   `timezone-<version>-dryrun-NOT-DISTRIBUTABLE.zip` is not distributable.
   Run both release targets outside the Claude Code sandbox, as `make
   build`.
 - **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
   app is arm64 only, has the hardened runtime flag, and holds only the app
-  sandbox entitlement. The zip holds only `timezone.app`. Without a
+  sandbox entitlement. The zip holds only `timezone.app`. A failed zip
+  check leaves no file with the final name. Without a
   Developer ID certificate, `make release TEAM_ID=...` stops in preflight
   with a non-zero exit code and starts no build.
 - **Unproven until the certificate exists:** Developer ID signing in the
   archive, the secure timestamp, the exact entitlements under Developer ID
-  signing, the keychain profile check, notarization, stapling, `stapler
-  validate`, `spctl`, and the prompt order of `notarytool
-  store-credentials`.
+  signing, the keychain profile check, the `origin/main` check,
+  notarization, the timeout and stapling retry paths, `stapler validate`,
+  `spctl`, the `store-credentials` run, keychain access prompts, and the
+  `.p12` export.
 - **Publish:** manual, after `make release` succeeds: a signed tag
   `v<version>`, `git push origin v<version>`, and `gh release create
   v<version> <zip> --verify-tag`. README.md, section Release, lists the
   commands. The release command does not tag, push, or publish.
 - **After-release checks:** download the zip from GitHub Releases on
-  another user account or another Mac. Gatekeeper opens the app without a
-  warning. Finder > Get Info shows the new version.
+  another user account or another Mac. On first open, macOS shows only
+  the "downloaded from the Internet" question with an Open button, and no
+  "cannot be opened" or "Apple could not verify" message. Finder > Get
+  Info shows the new version.
 - **Recovery:** to replace a bad release, publish a new version on GitHub
   Releases. The app has no in-app updater. Users download the new zip. No
-  release exists yet.
+  release exists yet. The owner keeps a `.p12` backup of the Developer ID
+  certificate and its private key (README.md, one-time step 5). On a new
+  Mac, import that file. Without the private key, create a new Developer
+  ID certificate.
 - **Data migration:** not applicable yet: no release exists.
 - **Dependencies:** adopt a new stable Xcode release after `make test-all`
   passes on it. Update the pins in §1 and in `Makefile`.
