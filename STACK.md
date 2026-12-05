@@ -37,7 +37,8 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
   errors. `BuildProject` in Xcode reports warnings but does not fail on them.
 - **Minimum runtime:** macOS 27.0 (`MACOSX_DEPLOYMENT_TARGET = 27.0`,
   package platform `.macOS(.v27)`). `SUPPORTED_PLATFORMS = macosx`.
-- **Package manager:** SwiftPM. Zero packages, so no `Package.resolved`.
+- **Package manager:** SwiftPM. Zero external (third-party) packages, so no
+  `Package.resolved`. The only package is the local `Packages/TimezoneCore`.
 - **Environment:** `make setup` checks the Xcode version and build,
   `swift-format`, `mise`, and `gitleaks` 8.30.1 (run through `mise x`).
 
@@ -61,8 +62,22 @@ Not applicable yet, because no feature uses them: AppKit `NSStatusItem` and
 | `$FORMAT_CMD` | `make format`   | `swift-format format --in-place` on `timezone/`, `Packages/` |
 | `$LINT_CMD`   | `make lint`     | `swift-format lint --strict` on the same paths               |
 | `$BUILD_CMD`  | `make build`    | `xcodebuild build`, scheme `timezone`, warnings as errors    |
-| `$TEST_CMD`   | `make test`     | `xcodebuild test`, scheme `timezone`, all tests              |
-| `$VERIFY_CMD` | `make test-all` | lint, build, test, `gitleaks git`, entitlements check        |
+| `$TEST_CMD`   | `make test`     | `xcodebuild test`, scheme `timezone`, at least one test      |
+| `$VERIFY_CMD` | `make test-all` | lint, build, entitlements check, test, `gitleaks git`        |
+
+**Test count:** `make test` reads the test result summary. The target fails
+when the run has zero tests or zero passed tests.
+
+**Entitlements check:** `make entitlements` checks two things. The source
+file `timezone/timezone.entitlements` must hold only
+`com.apple.security.app-sandbox`. The signed Debug app from `make build` must
+hold exactly one entitlement with a true value:
+`com.apple.security.app-sandbox`. The check ignores
+`com.apple.security.get-task-allow`, because Xcode adds it to Debug builds.
+The second check also finds entitlements that come from capability build
+settings, for example `ENABLE_OUTGOING_NETWORK_CONNECTIONS`. Run the check
+after `make build` and before `make test`, because the test build adds
+temporary keys to the Debug app. `make test-all` uses this order.
 
 **Fast check:** `make light` runs `make lint` and `swift test` in
 `Packages/TimezoneCore`. It does not build the app.
@@ -71,7 +86,8 @@ In Xcode, `BuildProject` and `RunAllTests` run the scheme `timezone`. The
 `Makefile` writes output to `build/` and runs heavy commands with `nice -n 19`.
 
 **Sandbox gap:** in the Claude Code sandbox, `make setup`, `make lint`,
-`gitleaks`, and the entitlements check pass. `make format` fails (it cannot
+`gitleaks`, and the entitlements check (after `make build`) pass.
+`make format` fails (it cannot
 save files). `make build`, `make test`, and `make light` fail (package
 resolution, the module cache, and the nested `sandbox-exec` of SwiftPM are
 blocked). Run these four targets outside the sandbox. Outside the sandbox
@@ -80,7 +96,8 @@ all targets pass. In the sandbox, `nice` prints
 
 **Freshness and vulnerability checks:** compare Xcode 27.2 (27B52) with
 the latest stable Xcode release and with Apple security releases. Zero
-packages, so no package scanner is needed. Add one with the first package.
+external packages, so no package scanner is needed. Add one with the first
+external package.
 
 ## 4. Performance budgets
 
@@ -138,13 +155,15 @@ Apple developer documentation and the Xcode `DocumentationSearch` tool.
 ## 13. Scoped exceptions
 
 None.
+
 ## 14. Applicability and evidence
 
 - P1, P6: acceptance criteria and check results in the PR.
-- P3, P5, P6: `make test-all` (lint, zero-warning build, Swift Testing,
-  `gitleaks git` over committed history, entitlements check).
+- P3, P5, P6: `make test-all` (lint, zero-warning build, entitlements
+  check of the source file and the signed app, Swift Testing with at least
+  one test, `gitleaks git` over committed history).
 - **Gaps:** no CI (local checks are the gate), no UI automation (manual
-  check list below), no package scanner while zero packages exist.
+  check list below), no package scanner while zero external packages exist.
 
 **Manual check list** (macOS 27.2, run when a change touches the UI):
 
