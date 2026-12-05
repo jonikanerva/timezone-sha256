@@ -144,5 +144,14 @@ release-dry-run:
 
 # Builds the app with the dry-run release path and copies it to INSTALL_DIR.
 # The app has an ad hoc signature and runs only on this Mac. STACK.md §15.
+# The inputs reach the script through the environment, never in the recipe
+# text, so that quotes, spaces, and "$" in a path stay unchanged. $(value)
+# stops make from expanding the path. INSTALL_DIR itself is not exported,
+# because make would expand it.
+unexport INSTALL_DIR
+install: export TIMEZONE_INSTALL_DIR := $(value INSTALL_DIR)
+install: export TIMEZONE_APP_NAME := $(value APP_NAME)
+install: export TIMEZONE_XCODE_VERSION := $(value XCODE_VERSION)
+install: export TIMEZONE_XCODE_BUILD := $(value XCODE_BUILD)
 install:
-	@$(RELEASE_ENV) INSTALL_DIR='$(INSTALL_DIR)' APP_NAME='$(APP_NAME)' scripts/install.sh
+	@scripts/install.sh
