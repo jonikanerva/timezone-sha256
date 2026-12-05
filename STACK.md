@@ -207,10 +207,12 @@ None.
    the menu bar, or anywhere outside the popover closes it, and so does the
    Escape key. The next click on the item opens it again. The keyboard opens
    and closes it.
-3. The search field has focus when the popover opens. Search, add, rename,
-   remove, the slider, the 24-hour switch, and Quit work. The popover grows
-   and shrinks with the content. Escape cancels a rename, then clears the
-   search, then closes the popover.
+3. No text field has focus when the popover opens. The chevron opens the
+   settings section, and the search field then has focus. Search, add,
+   rename, remove, the slider, the 24-hour switch, and Quit work. The
+   popover grows and shrinks with the content. Escape cancels a rename, then
+   clears the search, then closes the popover. Escape during input method
+   typing goes to the text field.
 4. VoiceOver reads a label for each control. Light and dark appearance.
 
 ## 15. Release, recovery, and maintenance
