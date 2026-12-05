@@ -41,7 +41,7 @@
 
     },
     "Allow the app in System Settings > General > Login Items." : {
-
+      "comment" : "Text under the open at login switch"
     },
     "Collapsed" : {
 
@@ -101,7 +101,7 @@
 
     },
     "The login item could not be changed." : {
-
+      "comment" : "Text under the open at login switch"
     },
     "The saved settings come from a newer version of the app. The app uses the default settings." : {
 

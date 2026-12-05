@@ -45,6 +45,11 @@ final class PanelModel {
     /// each time the popover opens and after each change. Use `opensAtLogin`.
     private(set) var loginItem: LoginItemState
 
+    /// Goes up at each change attempt of the login item. The view rebuilds the
+    /// switch with this value, because `@Observable` sends no update when a new
+    /// state equals the old state, for example after two failed attempts.
+    private(set) var loginItemRevision = 0
+
     @ObservationIgnored private let store: SettingsStore
     @ObservationIgnored private let loginItemClient: LoginItemClient
     @ObservationIgnored private let currentDate: () -> Date
@@ -308,17 +313,18 @@ final class PanelModel {
         set { setOpensAtLogin(newValue) }
     }
 
+    /// A call that returns without an error but leaves the status counts as a
+    /// failed change too. `LoginItemState` holds that rule.
     private func setOpensAtLogin(_ enabled: Bool) {
         do {
             try loginItemClient.setEnabled(enabled)
-            refreshLoginItem()
         } catch {
-            loginItem = LoginItemState(
-                status: loginItemClient.status(), failedChangeTo: enabled)
             Self.logger.error(
                 "Login item change to \(enabled, privacy: .public) failed: \(error.localizedDescription, privacy: .public)"
             )
         }
+        loginItem = LoginItemState(status: loginItemClient.status(), afterChangeTo: enabled)
+        loginItemRevision &+= 1
     }
 
     /// Reads the login item status from the system again.

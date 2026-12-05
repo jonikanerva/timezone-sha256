@@ -35,16 +35,19 @@ public struct LoginItemState: Sendable, Equatable {
     /// Maps the system status to the switch value and the text.
     ///
     /// The switch is on when the app is a login item, also when the user must
-    /// still approve it. The approval text comes first. The error text shows only
-    /// when a system call failed and the status differs from the requested value.
-    /// For example, a failed unregister of an app that is not a login item shows
-    /// no error.
+    /// still approve it. The approval text comes first. After a change, the error
+    /// text shows when the status differs from the requested value. This is true
+    /// when the system call failed, and also when the call returned without an
+    /// error but did not change the status. A failed call that ends at the
+    /// requested value shows no error. For example, a failed unregister of an app
+    /// that is not a login item shows no error.
     ///
     /// - Parameters:
     ///   - status: The status that the system reports now.
-    ///   - requestedValue: The switch value that the user asked for when the
-    ///     system call failed. `nil` when no call failed.
-    public init(status: LoginItemStatus, failedChangeTo requestedValue: Bool? = nil) {
+    ///   - requestedValue: The switch value that the user asked for, read after
+    ///     the system call. `nil` when no change happened, for example when the
+    ///     popover opens.
+    public init(status: LoginItemStatus, afterChangeTo requestedValue: Bool? = nil) {
         switch status {
         case .enabled, .requiresApproval:
             isOn = true

@@ -208,8 +208,17 @@ private struct SettingsSection: View {
                     SwitchRow(isOn: $model.opensAtLogin) {
                         Text("Open at login")
                     }
+                    // A new identity after each attempt rebuilds the switch from
+                    // the real status, also when the state did not change.
+                    .id(model.loginItemRevision)
                     if let message = model.loginItem.message {
                         LoginItemMessageView(message: message)
+                    }
+                }
+                .onChange(of: model.loginItemRevision) {
+                    // VoiceOver does not read a text that appears by itself.
+                    if let message = model.loginItem.message {
+                        AccessibilityNotification.Announcement(message.text).post()
                     }
                 }
 
@@ -252,17 +261,26 @@ private struct LoginItemMessageView: View {
     let message: LoginItemMessage
 
     var body: some View {
-        Group {
-            switch message {
-            case .needsApproval:
-                Text("Allow the app in System Settings > General > Login Items.")
-            case .changeFailed:
-                Text("The login item could not be changed.")
-            }
+        Text(message.text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension LoginItemMessage {
+    /// The text under the open at login switch, also for the VoiceOver announcement.
+    fileprivate var text: String {
+        switch self {
+        case .needsApproval:
+            String(
+                localized: "Allow the app in System Settings > General > Login Items.",
+                comment: "Text under the open at login switch")
+        case .changeFailed:
+            String(
+                localized: "The login item could not be changed.",
+                comment: "Text under the open at login switch")
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
