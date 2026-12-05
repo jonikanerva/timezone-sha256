@@ -13,6 +13,105 @@ A slider shows the time in each location at a different time of your day.
 The app is in development.
 No release is available yet.
 
+## Build from source
+
+You need:
+
+- macOS 27 or later.
+- Xcode 27.2 (build 27B52).
+- [mise](https://mise.jdx.dev) (`brew install mise`). The checks use mise to run gitleaks.
+
+Steps:
+
+1. Run `make setup`. The command checks the tools.
+2. Run `make test-all`. The command runs all checks and tests.
+3. Open `timezone.xcodeproj` in Xcode.
+4. Select the scheme `timezone` and click Run.
+
+## Release
+
+A release is a zip file on GitHub Releases.
+The zip holds the app with a Developer ID signature and a stapled notarization ticket.
+`make release` makes the zip.
+The command does not tag, push, or publish anything.
+
+`make release-dry-run` runs the same build steps with an ad hoc signature and without notarization.
+Use it to test the build path.
+Its zip is not distributable.
+
+### One-time steps
+
+Do these steps once on the Mac that makes releases.
+You need a membership in the Apple Developer Program.
+
+1. Create the certificate.
+   Open Xcode > Settings > Accounts.
+   Select your Apple ID and your team, then click Manage Certificates.
+   Click + and select "Developer ID Application".
+2. Create an app-specific password.
+   Sign in at [account.apple.com](https://account.apple.com).
+   Open Sign-In and Security > App-Specific Passwords and create a password.
+   Name it, for example, "timezone notary".
+   Keep the password for step 4.
+3. Find your team identifier.
+   Sign in at [developer.apple.com/account](https://developer.apple.com/account) and open Membership details.
+   The Team ID has 10 letters and digits.
+   After step 1, `security find-identity -v -p codesigning` also shows it in parentheses at the end of the line "Developer ID Application: ...".
+4. Save the notarization credentials in the keychain:
+
+   ```sh
+   xcrun notarytool store-credentials timezone-notary
+   ```
+
+   Answer the prompts:
+   - App Store Connect API key path: press Enter. You use your Apple ID instead.
+   - Apple ID: the email address of your developer account.
+   - Team ID: the team identifier from step 3.
+   - Password: the app-specific password from step 2.
+
+   If the prompts are different, give the Apple ID and the team identifier as options.
+   The command then asks only for the password:
+
+   ```sh
+   xcrun notarytool store-credentials timezone-notary --apple-id <Apple ID> --team-id <team identifier>
+   ```
+
+### Make a release
+
+1. Set the new version in Xcode > target timezone > General > Version, and merge the change to `main`.
+2. Switch to `main` with a clean working tree:
+
+   ```sh
+   git switch main
+   git pull --ff-only
+   ```
+
+3. Make the zip:
+
+   ```sh
+   make release TEAM_ID=<team identifier>
+   ```
+
+   If you used a profile name other than `timezone-notary` in step 4, add `NOTARY_PROFILE=<name>`.
+   Each failure shows the cause and the command that fixes it.
+   On success, the command shows the path of the zip (`build/release/timezone-<version>.zip`) and its SHA-256.
+4. Publish the zip.
+   `make release` does not do this step.
+   At the end, `make release` prints these commands with the version, the commit, and the SHA-256 filled in:
+
+   ```sh
+   git tag -s v<version> -m "timezone <version>" <commit>
+   git push origin v<version>
+   gh release create v<version> build/release/timezone-<version>.zip --verify-tag \
+     --title "timezone <version>" --notes "SHA-256: <SHA-256>"
+   ```
+
+5. Check the release.
+   Download the zip from GitHub Releases on another user account or another Mac.
+   Open the app.
+   Gatekeeper must open the app without a warning.
+   Finder > Get Info on the app must show the new version.
+
 ## Credits
 
 timezone is a new implementation.

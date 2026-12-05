@@ -84,13 +84,15 @@ state. The app layer injects the time source and the user's time zone.
 
 ## 3. Build and verify commands
 
-| Variable      | Command         | What it runs                                                 |
-| ------------- | --------------- | ------------------------------------------------------------ |
-| `$FORMAT_CMD` | `make format`   | `swift-format format --in-place` on `timezone/`, `Packages/` |
-| `$LINT_CMD`   | `make lint`     | `swift-format lint --strict` on the same paths               |
-| `$BUILD_CMD`  | `make build`    | `xcodebuild build`, scheme `timezone`, warnings as errors    |
-| `$TEST_CMD`   | `make test`     | `xcodebuild test`, scheme `timezone`, at least one test      |
-| `$VERIFY_CMD` | `make test-all` | lint, build, entitlements check, test, `gitleaks git`        |
+| Variable      | Command                | What it runs                                                   |
+| ------------- | ---------------------- | -------------------------------------------------------------- |
+| `$FORMAT_CMD` | `make format`          | `swift-format format --in-place` on `timezone/`, `Packages/`   |
+| `$LINT_CMD`   | `make lint`            | `swift-format lint --strict` on the same paths                 |
+| `$BUILD_CMD`  | `make build`           | `xcodebuild build`, scheme `timezone`, warnings as errors      |
+| `$TEST_CMD`   | `make test`            | `xcodebuild test`, scheme `timezone`, at least one test        |
+| `$VERIFY_CMD` | `make test-all`        | lint, build, entitlements check, test, `gitleaks git`          |
+| (release)     | `make release`         | Developer ID package in `build/release/` (§15)                 |
+| (release)     | `make release-dry-run` | the release build path, ad hoc signed, not distributable (§15) |
 
 **Test count:** `make test` reads the test result summary. The target fails
 when the run has zero tests or zero passed tests.
@@ -217,15 +219,64 @@ None.
 
 ## 15. Release, recovery, and maintenance
 
-- **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`,
-  `CODE_SIGN_STYLE = Manual`), no team. App Sandbox is on.
-  `ENABLE_HARDENED_RUNTIME = YES`, but Xcode drops the hardened runtime for
-  ad hoc signatures. The built app has no runtime flag until Developer ID
-  signing exists.
-- **Release:** not applicable yet. A Developer ID certificate does not exist.
-  The release path (Developer ID signing, notarization, stapled ticket,
-  package on GitHub Releases) comes in a later slice.
-- **Recover and data migration:** not applicable yet: no release exists.
+- **Signing in development:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY =
+  -`, `CODE_SIGN_STYLE = Manual`), no team. App Sandbox is on.
+  `ENABLE_HARDENED_RUNTIME = YES`. Xcode drops the hardened runtime for ad
+  hoc Debug builds. The Release archive keeps the runtime flag.
+- **Release command:** `make release TEAM_ID=<team identifier>` runs
+  `scripts/release.sh release`. `NOTARY_PROFILE` names the `notarytool`
+  keychain profile (default `timezone-notary`). The team identifier and the
+  credentials never go into the repository. README.md, section Release,
+  lists the one-time owner steps.
+- **Steps:** preflight (Xcode pin, team identifier format, a valid
+  "Developer ID Application" identity for the team, the keychain profile
+  with `notarytool history`, a clean tree on `main`, `MARKETING_VERSION`, no
+  tag for the version) → Release archive with Developer ID signing and
+  `--timestamp` → copy the app out of the archive → signature check → zip
+  → `notarytool submit --wait`, status must be `Accepted` → `stapler
+  staple` → final zip `build/release/timezone-<version>.zip` → check the
+  app in the final zip again, `stapler validate`, `spctl --assess --type
+  execute` (source "Notarized Developer ID") → path and SHA-256.
+- **Signature check:** `codesign --verify --deep --strict`, the hardened
+  runtime flag, the Developer ID authority and team, a secure timestamp,
+  signed entitlements exactly `{"com.apple.security.app-sandbox": true}`
+  (no `get-task-allow`), bundle identifier `com.calmdonut.timezone`, the
+  version.
+- **Zip:** `ditto -c -k --norsrc --noextattr --noacl --keepParent`. Without
+  these options, local metadata (`com.apple.provenance`) adds `._` files.
+  The script fails when the zip holds `._` files.
+- **Failure:** each step stops the run with the cause and the fix command.
+  A missing team identifier, certificate, or keychain profile stops the
+  run in preflight, before the build.
+- **Dry run:** `make release-dry-run` runs the same archive, copy,
+  signature check, zip, and zip check with an ad hoc signature. It skips
+  the team, the identity, the profile, notarization, stapling, and
+  Gatekeeper. A dirty tree gives a warning. The zip
+  `timezone-<version>-dryrun-NOT-DISTRIBUTABLE.zip` is not distributable.
+  Run both release targets outside the Claude Code sandbox, as `make
+  build`.
+- **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
+  app is arm64 only, has the hardened runtime flag, and holds only the app
+  sandbox entitlement. The zip holds only `timezone.app`. Without a
+  Developer ID certificate, `make release TEAM_ID=...` stops in preflight
+  with a non-zero exit code and starts no build.
+- **Unproven until the certificate exists:** Developer ID signing in the
+  archive, the secure timestamp, the exact entitlements under Developer ID
+  signing, the keychain profile check, notarization, stapling, `stapler
+  validate`, `spctl`, and the prompt order of `notarytool
+  store-credentials`.
+- **Publish:** manual, after `make release` succeeds: a signed tag
+  `v<version>`, `git push origin v<version>`, and `gh release create
+  v<version> <zip> --verify-tag`. README.md, section Release, lists the
+  commands. The release command does not tag, push, or publish.
+- **After-release checks:** download the zip from GitHub Releases on
+  another user account or another Mac. Gatekeeper opens the app without a
+  warning. Finder > Get Info shows the new version.
+- **Recovery:** to replace a bad release, publish a new version on GitHub
+  Releases. The app has no in-app updater. Users download the new zip. No
+  release exists yet.
+- **Data migration:** not applicable yet: no release exists.
 - **Dependencies:** adopt a new stable Xcode release after `make test-all`
   passes on it. Update the pins in §1 and in `Makefile`.
-- **Infrastructure:** none. The app uses no service.
+- **Infrastructure:** GitHub Releases hosts the zip. The Apple notary
+  service notarizes it. The app itself uses no service.
