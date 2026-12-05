@@ -22,4 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
         statusItemController = StatusItemController()
     }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        statusItemController?.applicationDidBecomeActive()
+    }
 }

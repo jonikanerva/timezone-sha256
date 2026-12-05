@@ -5,46 +5,54 @@ import SwiftUI
 /// the only place that knows about `NSPopover`, so an `NSPanel` can replace
 /// the popover later.
 final class PopoverPresenter: NSObject, NSPopoverDelegate {
-    /// Called when the popover closes for a reason other than `close()`, for
-    /// example a click outside the popover or the Escape key.
-    var onUserClose: (() -> Void)?
+    /// Called each time the popover closes, for any reason, including a call
+    /// to `close(animated:)`. The callback does not run when the popover
+    /// shows again before its close animation ends.
+    var onClose: (() -> Void)?
 
     private let popover = NSPopover()
-    private var isClosingProgrammatically = false
 
     override init() {
         super.init()
         let hostingController = NSHostingController(rootView: PopoverContentView())
         hostingController.sizingOptions = .preferredContentSize
         popover.contentViewController = hostingController
-        popover.behavior = .transient
+        // The status item controller decides when the popover closes. It
+        // watches clicks and the Escape key while the session is open.
+        popover.behavior = .applicationDefined
         popover.delegate = self
     }
 
+    /// The window of the popover, or nil when the popover is not shown.
+    var window: NSWindow? {
+        popover.isShown ? popover.contentViewController?.view.window : nil
+    }
+
+    /// Shows the popover. A call during the close animation shows the
+    /// popover again.
     func show(relativeTo view: NSView) {
-        guard !popover.isShown else { return }
-        NSApp.activate()
+        popover.animates = true
         popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+        makeKey()
+    }
+
+    /// Makes the popover window the key window, so that it gets keyboard
+    /// input. The window becomes key only while the app is active.
+    func makeKey() {
+        window?.makeKey()
     }
 
     func close(animated: Bool) {
-        // Do not set the flag when the popover is not shown. AppKit then
-        // sends no close notification, and the flag would stay set.
         guard popover.isShown else { return }
-        isClosingProgrammatically = true
         popover.animates = animated
         popover.close()
-        popover.animates = true
     }
 
     func popoverDidClose(_ notification: Notification) {
-        // The notification can arrive after the close animation, so the flag
-        // stays set until this point.
-        let closedByUser = !isClosingProgrammatically
-        isClosingProgrammatically = false
-        if closedByUser {
-            onUserClose?()
-        }
+        // A new session can show the popover again before the close
+        // animation of the previous session ends. Do not report that close.
+        guard !popover.isShown else { return }
+        onClose?()
     }
 }
 
