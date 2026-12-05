@@ -41,7 +41,12 @@ final class PanelModel {
     /// Changes each time the search field must take keyboard focus.
     private(set) var searchFocusRequest = 0
 
+    /// The open at login switch and its text. The model reads the system status
+    /// each time the popover opens and after each change. Use `opensAtLogin`.
+    private(set) var loginItem: LoginItemState
+
     @ObservationIgnored private let store: SettingsStore
+    @ObservationIgnored private let loginItemClient: LoginItemClient
     @ObservationIgnored private let currentDate: () -> Date
     @ObservationIgnored private let currentTimeZone: () -> TimeZone
     @ObservationIgnored private let search = TimeZoneSearch()
@@ -52,13 +57,17 @@ final class PanelModel {
     ///   - default24HourClock: The 24-hour switch when no settings are stored.
     ///   - currentDate: The time source.
     ///   - currentTimeZone: The user's time zone.
+    ///   - loginItemClient: Reads and changes the login item of the app.
     init(
         store: SettingsStore,
         default24HourClock: Bool,
         currentDate: @escaping () -> Date,
-        currentTimeZone: @escaping () -> TimeZone
+        currentTimeZone: @escaping () -> TimeZone,
+        loginItemClient: LoginItemClient
     ) {
         self.store = store
+        self.loginItemClient = loginItemClient
+        loginItem = LoginItemState(status: loginItemClient.status())
         self.currentDate = currentDate
         self.currentTimeZone = currentTimeZone
         let result = store.load(default24HourClock: default24HourClock)
@@ -147,6 +156,7 @@ final class PanelModel {
         scrubMinute = nil
         searchText = ""
         refreshNow()
+        refreshLoginItem()
         startMinuteTicks()
     }
 
@@ -287,6 +297,33 @@ final class PanelModel {
             settings.uses24HourClock = newValue
             save()
         }
+    }
+
+    // MARK: - Login item
+
+    /// The open at login switch. On registers the app as a login item, off
+    /// unregisters it. The switch then shows the status that the system reports.
+    var opensAtLogin: Bool {
+        get { loginItem.isOn }
+        set { setOpensAtLogin(newValue) }
+    }
+
+    private func setOpensAtLogin(_ enabled: Bool) {
+        do {
+            try loginItemClient.setEnabled(enabled)
+            refreshLoginItem()
+        } catch {
+            loginItem = LoginItemState(
+                status: loginItemClient.status(), failedChangeTo: enabled)
+            Self.logger.error(
+                "Login item change to \(enabled, privacy: .public) failed: \(error.localizedDescription, privacy: .public)"
+            )
+        }
+    }
+
+    /// Reads the login item status from the system again.
+    private func refreshLoginItem() {
+        loginItem = LoginItemState(status: loginItemClient.status())
     }
 
     private func save() {
