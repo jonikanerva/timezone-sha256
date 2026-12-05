@@ -17,6 +17,7 @@ struct PanelView: View {
             if let notice = model.notice {
                 NoticeView(notice: notice)
             }
+            Divider()
             SettingsSection(model: model, quit: quit)
         }
         .padding(16)
