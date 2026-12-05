@@ -17,6 +17,7 @@ struct PanelView: View {
             if let notice = model.notice {
                 NoticeView(notice: notice)
             }
+            Divider()
             SettingsSection(model: model, quit: quit)
         }
         .padding(16)
@@ -172,8 +173,8 @@ private struct SearchResultRow: View {
 }
 
 /// The settings section: a chevron button with no visible text, and under it the
-/// search, the 24-hour switch, Quit, and the version text. The section is closed each
-/// time the popover opens.
+/// search, the 24-hour switch, the open at login switch, Quit, and the version text.
+/// The section is closed each time the popover opens.
 private struct SettingsSection: View {
     @Bindable var model: PanelModel
     let quit: () -> Void
@@ -200,18 +201,27 @@ private struct SettingsSection: View {
             if model.isSettingsExpanded {
                 SearchSection(model: model)
 
-                HStack {
+                SwitchRow(isOn: $model.uses24HourClock) {
                     Text("24-hour clock")
-                    Spacer()
-                    Toggle(isOn: $model.uses24HourClock) {
-                        Text("24-hour clock")
-                    }
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    .labelsHidden()
                 }
 
-                // The open at login switch comes here in the next slice.
+                VStack(alignment: .leading, spacing: 4) {
+                    SwitchRow(isOn: $model.opensAtLogin) {
+                        Text("Open at login")
+                    }
+                    // A new identity after each attempt rebuilds the switch from
+                    // the real status, also when the state did not change.
+                    .id(model.loginItemRevision)
+                    if let message = model.loginItem.message {
+                        LoginItemMessageView(message: message)
+                    }
+                }
+                .onChange(of: model.loginItemRevision) {
+                    // VoiceOver does not read a text that appears by itself.
+                    if let message = model.loginItem.message {
+                        AccessibilityNotification.Announcement(message.text).post()
+                    }
+                }
 
                 HStack {
                     Button(action: quit) {
@@ -221,8 +231,56 @@ private struct SettingsSection: View {
                     Text("v\(versionText)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("Version \(versionText)"))
                 }
             }
+        }
+    }
+}
+
+/// A text at the leading edge and a small switch at the trailing edge. VoiceOver
+/// reads the switch with the same text as its label, and the visible text only once.
+private struct SwitchRow<Label: View>: View {
+    @Binding var isOn: Bool
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        HStack {
+            label()
+                .accessibilityHidden(true)
+            Spacer()
+            Toggle(isOn: $isOn, label: label)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+        }
+    }
+}
+
+/// The text under the open at login switch.
+private struct LoginItemMessageView: View {
+    let message: LoginItemMessage
+
+    var body: some View {
+        Text(message.text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension LoginItemMessage {
+    /// The text under the open at login switch, also for the VoiceOver announcement.
+    fileprivate var text: String {
+        switch self {
+        case .needsApproval:
+            String(
+                localized: "Allow the app in System Settings > General > Login Items.",
+                comment: "Text under the open at login switch")
+        case .changeFailed:
+            String(
+                localized: "The login item could not be changed.",
+                comment: "Text under the open at login switch")
         }
     }
 }
@@ -230,7 +288,7 @@ private struct SettingsSection: View {
 #if DEBUG
     extension PanelModel {
         /// A model with a fixed time and zone, which writes to a preview key only.
-        static func preview() -> PanelModel {
+        static func preview(loginItemStatus: LoginItemStatus = .notRegistered) -> PanelModel {
             let suite = "com.calmdonut.timezone.preview"
             let defaults = UserDefaults(suiteName: suite) ?? UserDefaults()
             let key = "com.calmdonut.timezone.preview.settings"
@@ -241,7 +299,8 @@ private struct SettingsSection: View {
                 store: SettingsStore(defaults: defaults, key: key),
                 default24HourClock: true,
                 currentDate: { instant },
-                currentTimeZone: { zone })
+                currentTimeZone: { zone },
+                loginItemClient: .preview(status: loginItemStatus))
         }
     }
 
@@ -251,7 +310,7 @@ private struct SettingsSection: View {
     }
 
     #Preview("Panel, section open, 12-hour clock") {
-        let model = PanelModel.preview()
+        let model = PanelModel.preview(loginItemStatus: .requiresApproval)
         model.uses24HourClock = false
         model.setSettingsExpanded(true)
         model.searchText = "san"

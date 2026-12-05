@@ -56,12 +56,18 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 | Storage    | `UserDefaults` (§5)                          | In use (settings)                         |
 | Logging    | `os.Logger`                                  | In use (status item, panel)               |
 | Logic      | `TimezoneCore`, Foundation only              | In use (panel rules, settings, search)    |
+| Login item | ServiceManagement `SMAppService.mainApp`     | In use (open at login switch)             |
+| Text       | String Catalog, English only                 | In use (`timezone/Localizable.xcstrings`) |
 | Tests      | Swift Testing (`@Test`, `@Suite`, `#expect`) | In use                                    |
 | Formatting | `swift-format`, repo `.swift-format`         | In use, 4-space indentation, no SwiftLint |
 
-Not applicable yet, because no feature uses them: `SMAppService.mainApp`
-(login switch), String Catalog. The views use `Text` literals, so a String
-Catalog can take the text later.
+**Text:** `timezone/Localizable.xcstrings` holds every user-visible string of
+the app: `Text` literals and `String(localized:)` values for AppKit titles and
+labels. `timezone/timezone-InfoPlist.xcstrings` holds the bundle name. A
+build in Xcode (`BuildProject`) adds new strings to the catalogs. The `make`
+targets do not change the catalogs. Text that `TimezoneCore` makes,
+for example default location names and time texts, is not in a catalog. No
+`.strings` files.
 
 **Status item:** the item opens only through
 `NSStatusItem.expandedInterfaceDelegate` (macOS 27). The button has no target
@@ -168,7 +174,17 @@ the app reads and writes), no tracking, and no collected data.
 
 No background work, no helper. While the popover is open, one task wakes at
 each whole-minute boundary (`MinuteTick`) and updates the time. No task runs
-while the popover is closed. Login item: not applicable yet.
+while the popover is closed.
+
+**Login item:** the open at login switch uses `SMAppService.mainApp`. The
+system status is the only source of truth. The settings do not store the
+state. The panel reads the status when the popover opens and after each
+change. On registers, off unregisters. `LoginItemState` in `TimezoneCore` maps
+the status to the switch value and the text under the switch: an approval
+text for "requires approval", and an error text when the status after a
+change differs from the requested value. A revision counter rebuilds the
+switch after each attempt. VoiceOver announces a new text. `LoginItemClient` in the app target
+is the only type that imports ServiceManagement.
 
 ## 10. Time and time zones
 
@@ -213,7 +229,15 @@ None.
    popover grows and shrinks with the content. Escape cancels a rename, then
    clears the search, then closes the popover. Escape during input method
    typing goes to the text field.
-4. VoiceOver reads a label for each control. Light and dark appearance.
+4. Open at login: switch on, and the app shows in System Settings > General >
+   Login Items. Switch off, and the app goes away from that list. After the
+   popover opens again, the switch shows the state in System Settings. A
+   failed change shows the error text, and the switch shows the real state.
+5. VoiceOver reads a label for each control, and reads the visible switch
+   texts only once. With Keyboard navigation on in System Settings, Tab
+   reaches the slider, each name and remove button, the chevron, and, in the
+   open section, the search field, both switches, and Quit. Light and dark
+   appearance.
 
 ## 15. Release, recovery, and maintenance
 

@@ -44,7 +44,8 @@ final class StatusItemController: NSObject {
 
         statusItem.autosaveName = "TimezoneStatusItem"
         if let button = statusItem.button {
-            let label = "Time zones"
+            let label = String(
+                localized: "Time zones", comment: "Accessibility label of the menu bar item")
             let image = NSImage(systemSymbolName: "timelapse", accessibilityDescription: label)
             image?.isTemplate = true
             button.image = image

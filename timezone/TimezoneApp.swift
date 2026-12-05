@@ -25,7 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store: SettingsStore(defaults: .standard),
             default24HourClock: ClockPreference.uses24HourClock(for: Locale.current.hourCycle),
             currentDate: { Date.now },
-            currentTimeZone: { TimeZone.autoupdatingCurrent })
+            currentTimeZone: { TimeZone.autoupdatingCurrent },
+            loginItemClient: .system)
         statusItemController = StatusItemController(model: model)
     }
 
