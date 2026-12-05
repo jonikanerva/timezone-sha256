@@ -35,6 +35,8 @@ that moment.
   of the pill. The pill shows a sun or moon symbol and the time.
 - A day pill is yellow with dark text. A night pill is dark blue with light
   text.
+- A location shows the day pill when its local hour is from 04:00 to 20:59,
+  and the night pill at all other hours.
 - The list sorts west to east by UTC offset at the displayed instant.
   Locations with the same offset sort by name.
 - On hover, a trash symbol shows at the right edge of the row. A click on
@@ -48,6 +50,8 @@ that moment.
   text.
 - The default locations are California, New York, Lisbon, Amsterdam,
   Helsinki, Bangkok, and Tokyo.
+- Each control has an accessibility label. The keyboard opens and closes
+  the popover.
 
 ## Non-Goals & Drift Guardrails
 
@@ -78,11 +82,11 @@ that moment.
 
 ## Persistence and Privacy Posture
 
-| Data or capability  | Purpose                   | Storage or recipient       | Retention or expiry       |
-| ------------------- | ------------------------- | -------------------------- | ------------------------- |
-| Location list       | Show the chosen locations | UserDefaults on the device | Until the user changes it |
-| 24-hour switch      | Choose the time format    | UserDefaults on the device | Until the user changes it |
-| Open at login state | Start the app at login    | macOS owns the login item  | Until the user changes it |
+| Data or capability  | Purpose                   | Storage or recipient              | Retention or expiry       |
+| ------------------- | ------------------------- | --------------------------------- | ------------------------- |
+| Location list       | Show the chosen locations | Preferences storage on the device | Until the user changes it |
+| 24-hour switch      | Choose the time format    | Preferences storage on the device | Until the user changes it |
+| Open at login state | Start the app at login    | macOS owns the login item         | Until the user changes it |
 
 - Forbidden data flows: no data leaves the device.
 - Telemetry and diagnostics: none.

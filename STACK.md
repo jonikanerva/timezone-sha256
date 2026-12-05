@@ -1,0 +1,188 @@
+# STACK.md — timezone (Swift 6, AppKit and SwiftUI, Xcode)
+
+Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
+
+## 0. Project shape
+
+- **Shape:** one native macOS menu bar app. Project `timezone.xcodeproj`
+  (Xcode 27 `project.xcproj` format), app target `timezone`, shared scheme
+  `timezone`. The local Swift package `Packages/TimezoneCore` holds the logic.
+- **Tests:** the unit-test target `TimezoneTests` compiles the files in
+  `Packages/TimezoneCore/Tests/TimezoneCoreTests`. Xcode does not expose
+  package test targets in this project, so the project target runs them.
+  `swift test` runs the same files in the package.
+- **Project risk:** one user, the owner. A failure shows a wrong time or
+  loses the location list, which the user can add again. No network.
+- **High-class surfaces:**
+  - The stored settings format: the code that encodes and decodes the
+    location list.
+  - `timezone/timezone.entitlements` and the signing build settings of the
+    `timezone` target (`CODE_SIGN_*`, `ENABLE_APP_SANDBOX`,
+    `ENABLE_HARDENED_RUNTIME`).
+  - The release path (§15).
+  - The check gates: `Makefile` and `.swift-format`.
+- Every other surface has the light class.
+- **Critical path:** the main actor, one display frame. The app imports
+  `TimezoneCore`. `TimezoneCore` imports no AppKit and no SwiftUI.
+
+## 1. Language and runtime
+
+- **Toolchain:** Xcode 27.2 (build 27B52), Swift 6.4.2, macOS 27.2 SDK,
+  `swift-format` 6.4.4 from the Xcode toolchain.
+- **Language mode:** `SWIFT_VERSION = 6.0`, `SWIFT_STRICT_CONCURRENCY =
+  complete`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` in the app target.
+  The package uses tools version 6.4 and `swiftLanguageModes: [.v6]`.
+- **Warnings:** `make build` and `make test` set
+  `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`. The package treats all warnings as
+  errors. `BuildProject` in Xcode reports warnings but does not fail on them.
+- **Minimum runtime:** macOS 27.0 (`MACOSX_DEPLOYMENT_TARGET = 27.0`,
+  package platform `.macOS(.v27)`). `SUPPORTED_PLATFORMS = macosx`.
+- **Package manager:** SwiftPM. Zero external (third-party) packages, so no
+  `Package.resolved`. The only package is the local `Packages/TimezoneCore`.
+- **Environment:** `make setup` checks the Xcode version and build,
+  `swift-format`, `mise`, and `gitleaks` 8.30.1 (run through `mise x`).
+
+## 2. Frameworks
+
+| Concern    | Framework                                    | State                                     |
+| ---------- | -------------------------------------------- | ----------------------------------------- |
+| Views      | SwiftUI                                      | In use (template window)                  |
+| Logic      | `TimezoneCore`, Foundation only              | In use (`DayPeriod`)                      |
+| Tests      | Swift Testing (`@Test`, `@Suite`, `#expect`) | In use                                    |
+| Formatting | `swift-format`, repo `.swift-format`         | In use, 4-space indentation, no SwiftLint |
+
+Not applicable yet, because no feature uses them: AppKit `NSStatusItem` and
+`NSPopover` (next slice), Observation (`@Observable`), `UserDefaults` (§5),
+`SMAppService.mainApp` (login switch), String Catalog, `os.Logger`.
+
+## 3. Build and verify commands
+
+| Variable      | Command         | What it runs                                                 |
+| ------------- | --------------- | ------------------------------------------------------------ |
+| `$FORMAT_CMD` | `make format`   | `swift-format format --in-place` on `timezone/`, `Packages/` |
+| `$LINT_CMD`   | `make lint`     | `swift-format lint --strict` on the same paths               |
+| `$BUILD_CMD`  | `make build`    | `xcodebuild build`, scheme `timezone`, warnings as errors    |
+| `$TEST_CMD`   | `make test`     | `xcodebuild test`, scheme `timezone`, at least one test      |
+| `$VERIFY_CMD` | `make test-all` | lint, build, entitlements check, test, `gitleaks git`        |
+
+**Test count:** `make test` reads the test result summary. The target fails
+when the run has zero tests or zero passed tests.
+
+**Entitlements check:** `make entitlements` checks two things. The source
+file `timezone/timezone.entitlements` must hold only
+`com.apple.security.app-sandbox`. The signed Debug app from `make build` must
+hold exactly one entitlement with a true value:
+`com.apple.security.app-sandbox`. The check ignores
+`com.apple.security.get-task-allow`, because Xcode adds it to Debug builds.
+The second check also finds entitlements that come from capability build
+settings, for example `ENABLE_OUTGOING_NETWORK_CONNECTIONS`. Run the check
+after `make build` and before `make test`, because the test build adds
+temporary keys to the Debug app. `make test-all` uses this order.
+
+**Fast check:** `make light` runs `make lint` and `swift test` in
+`Packages/TimezoneCore`. It does not build the app.
+
+In Xcode, `BuildProject` and `RunAllTests` run the scheme `timezone`. The
+`Makefile` writes output to `build/` and runs heavy commands with `nice -n 19`.
+
+**Sandbox gap:** in the Claude Code sandbox, `make setup`, `make lint`,
+`gitleaks`, and the entitlements check (after `make build`) pass.
+`make format` fails (it cannot
+save files). `make build`, `make test`, and `make light` fail (package
+resolution, the module cache, and the nested `sandbox-exec` of SwiftPM are
+blocked). Run these four targets outside the sandbox. Outside the sandbox
+all targets pass. In the sandbox, `nice` prints
+`setpriority: Operation not permitted` and runs at normal priority.
+
+**Freshness and vulnerability checks:** compare Xcode 27.2 (27B52) with
+the latest stable Xcode release and with Apple security releases. Zero
+external packages, so no package scanner is needed. Add one with the first
+external package.
+
+## 4. Performance budgets
+
+UI frame: 16.7 ms at 60 Hz. Cold start, memory, and bundle size: not
+applicable yet; measure them when the popover exists.
+
+## 5. Persistence shape
+
+- **Storage:** preferences in `UserDefaults`: the location list and the
+  24-hour switch. `VISION.md` lists the stored data.
+- **Format:** a versioned `Codable` value. Not applicable yet: no stored
+  value exists. On a decode failure, keep the stored data and show an error.
+- **Forbidden:** any data that leaves the device.
+
+## 6. Approved dependencies
+
+None. A new package needs the P2 assessment in its PR and an entry here.
+
+## 7. Reject list
+
+- `ObservableObject`, `@StateObject`, `@ObservedObject`, `@Published`.
+- `@unchecked Sendable`, `nonisolated(unsafe)`, `@preconcurrency` without an
+  inline reason. `DispatchQueue.main.async` to silence an isolation error.
+- `print()` in shipped code. Force unwrap and `try!` outside tests. Manual
+  UTC offset arithmetic (§10).
+- AppKit or SwiftUI imports in `TimezoneCore`.
+
+## 8. Logging and privacy
+
+`os.Logger` per category; location names use `.private`. No crash reporter,
+analytics, or telemetry. `PrivacyInfo.xcprivacy`: not applicable yet; add it
+with the first `UserDefaults` access (required-reason API).
+
+## 9. Background and lifecycle
+
+No background work, no helper, no timer. Login item: not applicable yet.
+
+## 10. Time and time zones
+
+- `Date` is an instant. `TimeZone` and `Calendar` convert it for display.
+- Store a location as an IANA time zone identifier and a custom name.
+- Never compute UTC offsets by hand. Tests inject the current time and the
+  time zone, and cover a daylight saving change.
+
+## 11. Design and accessibility
+
+- Apple Human Interface Guidelines for macOS. System controls only. Each
+  control has an accessibility label. The keyboard opens and closes the
+  popover. No UI automation: the manual check list in §14 replaces it.
+
+## 12. Best practices source
+
+Apple developer documentation and the Xcode `DocumentationSearch` tool.
+
+## 13. Scoped exceptions
+
+None.
+
+## 14. Applicability and evidence
+
+- P1, P6: acceptance criteria and check results in the PR.
+- P3, P5, P6: `make test-all` (lint, zero-warning build, entitlements
+  check of the source file and the signed app, Swift Testing with at least
+  one test, `gitleaks git` over committed history).
+- **Gaps:** no CI (local checks are the gate), no UI automation (manual
+  check list below), no package scanner while zero external packages exist.
+
+**Manual check list** (macOS 27.2, run when a change touches the UI):
+
+1. The app launches.
+2. When the status item exists: a click opens the popover, a click outside
+   closes it, and the keyboard opens and closes it.
+3. VoiceOver reads a label for each control. Light and dark appearance.
+
+## 15. Release, recovery, and maintenance
+
+- **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`,
+  `CODE_SIGN_STYLE = Manual`), no team. App Sandbox is on.
+  `ENABLE_HARDENED_RUNTIME = YES`, but Xcode drops the hardened runtime for
+  ad hoc signatures. The built app has no runtime flag until Developer ID
+  signing exists.
+- **Release:** not applicable yet. A Developer ID certificate does not exist.
+  The release path (Developer ID signing, notarization, stapled ticket,
+  package on GitHub Releases) comes in a later slice.
+- **Recover and data migration:** not applicable yet: no release exists.
+- **Dependencies:** adopt a new stable Xcode release after `make test-all`
+  passes on it. Update the pins in §1 and in `Makefile`.
+- **Infrastructure:** none. The app uses no service.
