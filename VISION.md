@@ -35,6 +35,8 @@ that moment.
   of the pill. The pill shows a sun or moon symbol and the time.
 - A day pill is yellow with dark text. A night pill is dark blue with light
   text.
+- A location shows the day pill when its local hour is from 04:00 to 20:59,
+  and the night pill at all other hours.
 - The list sorts west to east by UTC offset at the displayed instant.
   Locations with the same offset sort by name.
 - On hover, a trash symbol shows at the right edge of the row. A click on

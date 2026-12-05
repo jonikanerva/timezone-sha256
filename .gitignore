@@ -5,3 +5,6 @@ build/
 .build/
 *.xcuserstate
 .swiftpm/
+# The owner's local planning files. docs/adr/ stays tracked.
+docs/PLAN.md
+docs/reference-location-rows.png
