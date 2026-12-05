@@ -24,9 +24,10 @@ that moment.
 
 ## Product Shape
 
-- The menu bar item is a clock icon only. The item shows no text.
+- The menu bar item is the SF Symbol `timelapse` only. The item shows no
+  text.
 - A click on the icon opens the popover. The popover shows these parts, top
-  to bottom: the slider, the locations, the search, the settings section.
+  to bottom: the slider, the locations, the settings section.
 - The popover never scrolls. The popover grows with the list of locations.
 - The slider moves the time between 0 and 24 hours of the current day in
   the user's own time zone. All locations show their time for the slider
@@ -45,9 +46,12 @@ that moment.
   location from the search results. The user gives each location a custom
   name.
 - The settings section is collapsed each time the popover opens. A chevron
-  expands the settings section. The settings section contains the 24-hour
-  switch, the open at login switch, the Quit button, and the app version
-  text.
+  button with no visible text opens and closes the section. The section
+  contains, top to bottom: the search with its results, the 24-hour switch,
+  the open at login switch, the Quit button, and the app version text.
+- No text field takes focus when the popover opens. The search field takes
+  focus when the settings section opens. A close of the section clears the
+  search text.
 - The default locations are California, New York, Lisbon, Amsterdam,
   Helsinki, Bangkok, and Tokyo.
 - Each control has an accessibility label. The keyboard opens and closes

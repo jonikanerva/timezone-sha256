@@ -1,4 +1,5 @@
 import AppKit
+import TimezoneCore
 
 /// Starts the agent app with an AppKit life cycle. The app has no window
 /// scene. The status item is the only user interface at launch.
@@ -20,7 +21,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.make()
-        statusItemController = StatusItemController()
+        let model = PanelModel(
+            store: SettingsStore(defaults: .standard),
+            default24HourClock: ClockPreference.uses24HourClock(for: Locale.current.hourCycle),
+            currentDate: { Date.now },
+            currentTimeZone: { TimeZone.autoupdatingCurrent })
+        statusItemController = StatusItemController(model: model)
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

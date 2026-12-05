@@ -22,9 +22,9 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
   - The release path (§15).
   - The check gates: `Makefile` and `.swift-format`.
 - Every other surface has the light class.
-- **Critical path:** the main actor, one display frame. The app links
-  `TimezoneCore`, but no app source file uses it yet. `TimezoneCore` imports
-  no AppKit and no SwiftUI.
+- **Critical path:** the main actor, one display frame. The app uses
+  `TimezoneCore` for the panel logic. `TimezoneCore` imports no AppKit and no
+  SwiftUI.
 - **App type:** agent app (`INFOPLIST_KEY_LSUIElement = YES`). No Dock icon,
   no window at launch. An AppKit life cycle (`@main` with
   `NSApplication.run()`) starts the app. The app has no SwiftUI `App`.
@@ -52,25 +52,35 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 | ---------- | -------------------------------------------- | ----------------------------------------- |
 | Menu bar   | AppKit `NSStatusItem`, `NSPopover`           | In use (status item, popover)             |
 | Views      | SwiftUI in `NSHostingController`             | In use (popover content)                  |
-| Logging    | `os.Logger`                                  | In use (status item life cycle)           |
-| Logic      | `TimezoneCore`, Foundation only              | Tests only (`DayPeriod`)                  |
+| State      | Observation (`@Observable`)                  | In use (`PanelModel`)                     |
+| Storage    | `UserDefaults` (§5)                          | In use (settings)                         |
+| Logging    | `os.Logger`                                  | In use (status item, panel)               |
+| Logic      | `TimezoneCore`, Foundation only              | In use (panel rules, settings, search)    |
 | Tests      | Swift Testing (`@Test`, `@Suite`, `#expect`) | In use                                    |
 | Formatting | `swift-format`, repo `.swift-format`         | In use, 4-space indentation, no SwiftLint |
 
-Not applicable yet, because no feature uses them: Observation
-(`@Observable`), `UserDefaults` (§5), `SMAppService.mainApp` (login switch),
-String Catalog.
+Not applicable yet, because no feature uses them: `SMAppService.mainApp`
+(login switch), String Catalog. The views use `Text` literals, so a String
+Catalog can take the text later.
 
 **Status item:** the item opens only through
 `NSStatusItem.expandedInterfaceDelegate` (macOS 27). The button has no target
 and no action, and the item has no `NSMenu`. `PopoverPresenter` is the only
 type that knows `NSPopover`. While a session is open, `NSEvent` monitors
 watch mouse-down events (global and local) and the Escape key (local). A
-click outside the popover or the Escape key cancels the session. The global
+click outside the popover or on the item cancels the session at once. The
+Escape key first cancels a rename, then clears the search field, and only
+then cancels the session (`EscapeAction`). The global
 mouse monitor needs no Accessibility permission. The popover asks for
 activation with `NSApp.activate()` and gives activation back to the
 previous app when it closes. A main menu with the standard Edit items makes
 the Edit key equivalents work in an agent app.
+
+**Panel:** `PanelView` in an `NSHostingController` with
+`sizingOptions = .preferredContentSize`, fixed width 320 pt. The popover
+height follows the content and never scrolls. One main-actor `@Observable`
+`PanelModel` owns the settings, the displayed instant, and the text field
+state. The app layer injects the time source and the user's time zone.
 
 ## 3. Build and verify commands
 
@@ -119,14 +129,18 @@ external package.
 ## 4. Performance budgets
 
 UI frame: 16.7 ms at 60 Hz. Cold start, memory, and bundle size: not
-applicable yet; measure them when the popover has its content.
+measured yet.
 
 ## 5. Persistence shape
 
 - **Storage:** preferences in `UserDefaults`: the location list and the
   24-hour switch. `VISION.md` lists the stored data.
-- **Format:** a versioned `Codable` value. Not applicable yet: no stored
-  value exists. On a decode failure, keep the stored data and show an error.
+- **Format:** one versioned JSON value (`SettingsStore`, version 1) under the
+  key `com.calmdonut.timezone.settings`. On a decode failure, the store keeps
+  the stored data in a backup key and the panel shows an error. A failed save
+  also shows an error.
+- **Default:** on a new installation, the 24-hour switch follows
+  `Locale.current.hourCycle`, which includes the choice in System Settings.
 - **Forbidden:** any data that leaves the device.
 
 ## 6. Approved dependencies
@@ -146,14 +160,15 @@ None. A new package needs the P2 assessment in its PR and an entry here.
 
 `os.Logger` with subsystem `com.calmdonut.timezone`, one category per
 area; location names use `.private`. No crash reporter,
-analytics, or telemetry. `PrivacyInfo.xcprivacy`: not applicable yet; add it
-with the first `UserDefaults` access (required-reason API).
+analytics, or telemetry. `timezone/PrivacyInfo.xcprivacy` declares the
+`UserDefaults` required-reason API with the reason `CA92.1` (data that only
+the app reads and writes), no tracking, and no collected data.
 
 ## 9. Background and lifecycle
 
-No background work, no helper, no repeating timer. One delay of 300 ms runs
-after a click on the status item while the popover is open. Login item: not
-applicable yet.
+No background work, no helper. While the popover is open, one task wakes at
+each whole-minute boundary (`MinuteTick`) and updates the time. No task runs
+while the popover is closed. Login item: not applicable yet.
 
 ## 10. Time and time zones
 
@@ -192,7 +207,13 @@ None.
    the menu bar, or anywhere outside the popover closes it, and so does the
    Escape key. The next click on the item opens it again. The keyboard opens
    and closes it.
-3. VoiceOver reads a label for each control. Light and dark appearance.
+3. No text field has focus when the popover opens. The chevron opens the
+   settings section, and the search field then has focus. Search, add,
+   rename, remove, the slider, the 24-hour switch, and Quit work. The
+   popover grows and shrinks with the content. Escape cancels a rename, then
+   clears the search, then closes the popover. Escape during input method
+   typing goes to the text field.
+4. VoiceOver reads a label for each control. Light and dark appearance.
 
 ## 15. Release, recovery, and maintenance
 

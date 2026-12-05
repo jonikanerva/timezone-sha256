@@ -19,6 +19,20 @@ extension [Location] {
         self[index].rename(to: newName)
     }
 
+    /// Applies the draft of a rename and returns `true` when the list changed.
+    ///
+    /// A draft that gives the same shown name changes nothing, so an unchanged default
+    /// name does not become a custom name. An empty draft returns to the default name.
+    @discardableResult
+    public mutating func applyRenameDraft(id: Location.ID, draft: String) -> Bool {
+        guard let location = first(where: { $0.id == id }) else { return false }
+        var renamed = location
+        renamed.rename(to: draft)
+        guard renamed.name != location.name else { return false }
+        renameLocation(id: id, to: draft)
+        return true
+    }
+
     /// Removes the location with the id.
     public mutating func removeLocation(id: Location.ID) {
         removeAll { $0.id == id }
