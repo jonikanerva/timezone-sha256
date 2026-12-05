@@ -112,6 +112,10 @@ struct SettingsStoreTests {
             #expect(defaults.data(forKey: store.backupKey) == corrupt)
             #expect(defaults.data(forKey: store.key) == corrupt)
 
+            _ = store.load(default24HourClock: true)
+            #expect(defaults.data(forKey: store.backupKey) == corrupt)
+            #expect(defaults.object(forKey: store.previousBackupKey) == nil)
+
             try store.save(AppSettings(locations: [], uses24HourClock: false))
             #expect(defaults.data(forKey: store.backupKey) == corrupt)
             let reloaded = store.load(default24HourClock: true)
@@ -121,7 +125,7 @@ struct SettingsStoreTests {
         }
     }
 
-    @Test("A newer version is kept in the backup")
+    @Test("A newer version is kept in the backup, also after a save")
     func newerVersion() throws {
         try withStore { store, defaults in
             let newer = Data(#"{"version":2,"places":[]}"#.utf8)
@@ -133,6 +137,26 @@ struct SettingsStoreTests {
             #expect(result.settings.uses24HourClock == false)
             #expect(defaults.data(forKey: store.backupKey) == newer)
             #expect(defaults.data(forKey: store.key) == newer)
+
+            try store.save(AppSettings(locations: [], uses24HourClock: true))
+            #expect(defaults.data(forKey: store.backupKey) == newer)
+            #expect(store.load(default24HourClock: false).issue == nil)
+        }
+    }
+
+    @Test("A second different unreadable value keeps the first one as the previous backup")
+    func secondUnreadableValue() throws {
+        try withStore { store, defaults in
+            let first = Data("first".utf8)
+            let second = Data("second".utf8)
+            defaults.set(first, forKey: store.key)
+            #expect(store.load(default24HourClock: true).issue == .unreadable)
+            try store.save(AppSettings(locations: [], uses24HourClock: true))
+
+            defaults.set(second, forKey: store.key)
+            #expect(store.load(default24HourClock: true).issue == .unreadable)
+            #expect(defaults.data(forKey: store.backupKey) == second)
+            #expect(defaults.data(forKey: store.previousBackupKey) == first)
         }
     }
 
@@ -154,13 +178,17 @@ struct SettingsStoreTests {
         }
     }
 
-    @Test("A stored value that is not data is kept in the backup")
+    @Test("A stored value that is not data is kept in the backup, also after a save")
     func notData() throws {
         try withStore { store, defaults in
             defaults.set("text", forKey: store.key)
             let result = store.load(default24HourClock: true)
             #expect(result.issue == .unreadable)
             #expect(defaults.string(forKey: store.backupKey) == "text")
+
+            try store.save(AppSettings(locations: [], uses24HourClock: true))
+            #expect(defaults.string(forKey: store.backupKey) == "text")
+            #expect(store.load(default24HourClock: false).issue == nil)
         }
     }
 
@@ -181,7 +209,9 @@ struct SettingsStoreTests {
             let store = SettingsStore(defaults: defaults, key: "custom")
             #expect(store.key == "custom")
             #expect(store.backupKey == "custom.backup")
+            #expect(store.previousBackupKey == "custom.backup.previous")
             #expect(SettingsStore(defaults: defaults).key == SettingsStore.defaultKey)
+            #expect(SettingsStore.defaultKey == "com.calmdonut.timezone.settings")
         }
     }
 }

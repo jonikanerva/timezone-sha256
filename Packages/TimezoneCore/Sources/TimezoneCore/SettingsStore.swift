@@ -36,13 +36,20 @@ public struct SettingsStore {
     public static let currentVersion = 1
 
     /// The key of the stored settings.
-    public static let defaultKey = "settings"
+    ///
+    /// The key has the bundle identifier as a prefix, because `UserDefaults` also reads
+    /// launch arguments and the global domain. A short key such as `settings` can match a
+    /// value there and give a false load issue.
+    public static let defaultKey = "com.calmdonut.timezone.settings"
 
     public let defaults: UserDefaults
     public let key: String
 
     /// The key that keeps a copy of stored data that did not load.
     public var backupKey: String { key + ".backup" }
+
+    /// The key that keeps the older backup when a different value replaces the backup.
+    public var previousBackupKey: String { backupKey + ".previous" }
 
     public init(defaults: UserDefaults, key: String = defaultKey) {
         self.defaults = defaults
@@ -88,9 +95,16 @@ public struct SettingsStore {
         defaults.set(try encoder.encode(value), forKey: key)
     }
 
-    // The newest unreadable value replaces an older backup. The user already chose to
-    // replace the older value when the app saved over it.
+    // The app can save over an unreadable value without a user decision. So a different
+    // older backup moves to `previousBackupKey` and is not lost. The same unreadable
+    // value, loaded again, does not move the backup.
     private func backUp(_ stored: Any) {
+        if let existing = defaults.object(forKey: backupKey) {
+            let isSame = (existing as? NSObject)?.isEqual(stored) ?? false
+            if !isSame {
+                defaults.set(existing, forKey: previousBackupKey)
+            }
+        }
         defaults.set(stored, forKey: backupKey)
     }
 
