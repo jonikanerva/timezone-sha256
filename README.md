@@ -1,11 +1,9 @@
-<img src=".github/readme-icon.png" width="64" alt="Timezone app icon"> 
-
-# Timezone
+# <img src=".github/readme-icon.png" width="40" height="40" align="absmiddle" alt=""> Timezone
 
 Timezone is a macOS menu bar app that shows the time in several time zones at a glance.
 A slider answers the question "What time is it there when it is X here?".
 
-<img src=".github/timezone.png" width="640" alt="Timezone app example">
+<img src=".github/timezone.png" width="100%" alt="Timezone app example">
   
 ## Features
 
