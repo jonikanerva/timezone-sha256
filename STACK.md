@@ -305,7 +305,8 @@ None.
 - **Proven by the release run of version 1.0 on 2026-12-06 (Xcode
   27.2):** `make release` passes all steps in one run. Preflight passes,
   including the identity, the keychain profile, and the `origin/main`
-  check. The signature check finds a valid signature, the hardened runtime
+  check. The keychain profile of this run holds an App Store Connect API
+  key. The signature check finds a valid signature, the hardened runtime
   flag, the Developer ID authority and team, a secure timestamp, only the
   app sandbox entitlement, and bundle identifier `com.calmdonut.timezone`
   with version 1.0. Notarization returns `Accepted`. `stapler staple`
