@@ -80,6 +80,7 @@ You need a membership in the Apple Developer Program.
 5. Make a backup of the certificate and its private key.
    Open Xcode > Settings > Apple Accounts, select your team, and click Manage Certificates.
    Control-click the "Developer ID Application" certificate and select Export Certificate.
+   If Xcode does not show the certificate, open Keychain Access > login > My Certificates, Control-click the "Developer ID Application" certificate, and select Export.
    Give a strong password, and save the `.p12` file and its password in a safe place, for example a password manager.
    Without the private key, the certificate cannot sign.
    For option B, keep the `.p8` file in the same place as the `.p12` file.

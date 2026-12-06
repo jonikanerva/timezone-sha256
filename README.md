@@ -35,7 +35,6 @@ A slider answers the question "What time is it there when it is X here?".
 4. Open the app.
 
 The app has a Developer ID signature, and Apple notarizes it.
-The app runs on Macs with Apple silicon only.
 
 ## Build from source
 

@@ -306,9 +306,9 @@ None.
   check. The signature check finds a valid signature, the hardened runtime
   flag, the Developer ID authority and team, a secure timestamp, only the
   app sandbox entitlement, and bundle identifier `com.calmdonut.timezone`
-  with version 1.0. Notarization returns `Accepted` in about 20 seconds.
-  `stapler staple` passes on the first try. `stapler validate` and `spctl`
-  (source "Notarized Developer ID") accept the app. The zip holds only
+  with version 1.0. Notarization returns `Accepted`. `stapler staple`
+  passes on the first try. `stapler validate` and `spctl` (source
+  "Notarized Developer ID") accept the app. The zip holds only
   `Timezone.app` and no `._` files. The app is arm64 only. The publish
   commands pass. The zip from GitHub Releases has the same SHA-256 as the
   local zip, and `stapler validate` and `spctl` accept its app.
@@ -319,8 +319,9 @@ None.
   Developer ID certificate, `make release TEAM_ID=...` stops in preflight
   with a non-zero exit code and starts no build.
 - **Unproven:** the notarization timeout path, the stapling retry path,
-  the first-open check on another user account or another Mac, and the
-  import of the `.p12` backup on a new Mac.
+  the keychain access prompt, the `.p12` export, the first-open check on
+  another user account or another Mac, and the import of the `.p12` backup
+  on a new Mac.
 - **Publish:** manual, after `make release` succeeds: a signed tag
   `v<version>`, `git push origin v<version>`, and `gh release create
   v<version> <zip> --verify-tag`. RELEASE.md lists the commands. The
