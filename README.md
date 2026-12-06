@@ -5,6 +5,16 @@
 Timezone is a macOS menu bar app that shows the time in several time zones at a glance.
 A slider answers the question "What time is it there when it is X here?".
 
+## Features
+
+- All locations are visible at once. The popover never scrolls.
+- The time slider moves over the current day. Each location shows its time at the slider value. On release, the times return to the current time.
+- Each location shows its time in a day pill with a sun or in a night pill with a moon.
+- The list sorts the locations west to east automatically.
+- The search finds time zones in the system time zone list. You give each location a custom name.
+- The clock uses the 12-hour or the 24-hour format.
+- The app can open at login.
+
 ## Install
 
 [Download Timezone 1.0](https://github.com/jonikanerva/timezone/releases/download/v1.0/timezone-1.0.zip).
@@ -20,19 +30,12 @@ All releases are at https://github.com/jonikanerva/timezone/releases.
    The app shows as a globe icon in the menu bar.
    The app has no Dock icon and no window.
 
-The app needs macOS 27 or later and a Mac with Apple silicon.
-
 The app has a Developer ID signature, and Apple notarizes it.
 
-## Features
+## Requirements
 
-- All locations are visible at once. The popover never scrolls.
-- The time slider moves over the current day. Each location shows its time at the slider value. On release, the times return to the current time.
-- Each location shows its time in a day pill with a sun or in a night pill with a moon.
-- The list sorts the locations west to east automatically.
-- The search finds time zones in the system time zone list. You give each location a custom name.
-- The clock uses the 12-hour or the 24-hour format.
-- The app can open at login.
+- macOS 27 or later.
+- A Mac with Apple silicon.
 
 ## Privacy
 
