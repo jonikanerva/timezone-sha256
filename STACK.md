@@ -315,6 +315,9 @@ None.
   `Timezone.app` and no `._` files. The app is arm64 only. The publish
   commands pass. The zip from GitHub Releases has the same SHA-256 as the
   local zip, and `stapler validate` and `spctl` accept its app.
+- **Proven on 2026-12-06:** the app from the GitHub Releases zip of
+  version 1.0 opens and works on the owner's Mac. The `.p12` export of the
+  Developer ID certificate and its private key from Keychain Access works.
 - **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
   app is arm64 only, has the hardened runtime flag, and holds only the app
   sandbox entitlement. The zip holds only `Timezone.app`. A failed zip
@@ -322,9 +325,8 @@ None.
   Developer ID certificate, `make release TEAM_ID=...` stops in preflight
   with a non-zero exit code and starts no build.
 - **Unproven:** the notarization timeout path, the stapling retry path,
-  the keychain access prompt, the `.p12` export, the first-open check on
-  another user account or another Mac, and the import of the `.p12` backup
-  on a new Mac.
+  the keychain access prompt, and the import of the `.p12` backup on a new
+  Mac.
 - **Publish:** manual, after `make release` succeeds: a signed tag
   `v<version>`, `git push origin v<version>`, and `gh release create
   v<version> <zip> --verify-tag`. RELEASE.md lists the commands. The
