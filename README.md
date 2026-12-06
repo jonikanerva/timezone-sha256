@@ -25,6 +25,16 @@ A slider answers the question "What time is it there when it is X here?".
 ## Requirements
 
 - macOS 27 or later.
+- A Mac with Apple silicon.
+
+## Install
+
+1. Download `timezone-<version>.zip` from the [latest release](https://github.com/jonikanerva/timezone/releases/latest).
+2. Open the zip.
+3. Move `Timezone.app` to the Applications folder.
+4. Open the app.
+
+The app has a Developer ID signature, and Apple notarizes it.
 
 ## Build from source
 

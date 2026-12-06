@@ -300,18 +300,28 @@ None.
   only on this Mac, and is not distributable. The command refuses when the
   app runs from the destination. Run it outside the Claude Code sandbox, as
   `make build`.
+- **Proven by the release run of version 1.0 on 2026-12-06 (Xcode
+  27.2):** `make release` passes all steps in one run. Preflight passes,
+  including the identity, the keychain profile, and the `origin/main`
+  check. The signature check finds a valid signature, the hardened runtime
+  flag, the Developer ID authority and team, a secure timestamp, only the
+  app sandbox entitlement, and bundle identifier `com.calmdonut.timezone`
+  with version 1.0. Notarization returns `Accepted`. `stapler staple`
+  passes on the first try. `stapler validate` and `spctl` (source
+  "Notarized Developer ID") accept the app. The zip holds only
+  `Timezone.app` and no `._` files. The app is arm64 only. The publish
+  commands pass. The zip from GitHub Releases has the same SHA-256 as the
+  local zip, and `stapler validate` and `spctl` accept its app.
 - **Proven on 2026-12-05 (Xcode 27.2):** the dry run passes. The archived
   app is arm64 only, has the hardened runtime flag, and holds only the app
   sandbox entitlement. The zip holds only `Timezone.app`. A failed zip
   check leaves no file with the final name. Without a
   Developer ID certificate, `make release TEAM_ID=...` stops in preflight
   with a non-zero exit code and starts no build.
-- **Unproven until the certificate exists:** Developer ID signing in the
-  archive, the secure timestamp, the exact entitlements under Developer ID
-  signing, the keychain profile check, the `origin/main` check,
-  notarization, the timeout and stapling retry paths, `stapler validate`,
-  `spctl`, the `store-credentials` run, keychain access prompts, and the
-  `.p12` export.
+- **Unproven:** the notarization timeout path, the stapling retry path,
+  the keychain access prompt, the `.p12` export, the first-open check on
+  another user account or another Mac, and the import of the `.p12` backup
+  on a new Mac.
 - **Publish:** manual, after `make release` succeeds: a signed tag
   `v<version>`, `git push origin v<version>`, and `gh release create
   v<version> <zip> --verify-tag`. RELEASE.md lists the commands. The
@@ -322,12 +332,14 @@ None.
   "cannot be opened" or "Apple could not verify" message. Finder > Get
   Info shows the new version.
 - **Recovery:** to replace a bad release, publish a new version on GitHub
-  Releases. The app has no in-app updater. Users download the new zip. No
-  release exists yet. The owner keeps a `.p12` backup of the Developer ID
+  Releases. The app has no in-app updater. Users download the new zip.
+  The owner keeps a `.p12` backup of the Developer ID
   certificate and its private key (RELEASE.md, one-time step 5). On a new
   Mac, import that file. Without the private key, create a new Developer
   ID certificate.
-- **Data migration:** not applicable yet: no release exists.
+- **Data migration:** version 1.0 stores the settings in format version 1
+  (§5). A change of the stored settings format needs a migration from
+  format version 1.
 - **Dependencies:** adopt a new stable Xcode release after `make test-all`
   passes on it. Update the pins in §1 and in `Makefile`.
 - **Infrastructure:** GitHub Releases hosts the zip. The Apple notary
