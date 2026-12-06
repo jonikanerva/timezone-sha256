@@ -5,6 +5,25 @@
 Timezone is a macOS menu bar app that shows the time in several time zones at a glance.
 A slider answers the question "What time is it there when it is X here?".
 
+## Install
+
+[Download Timezone 1.0](https://github.com/jonikanerva/timezone/releases/download/v1.0/timezone-1.0.zip).
+All releases are at https://github.com/jonikanerva/timezone/releases.
+
+1. Download the zip with the link above.
+2. Double-click the zip to open it.
+   Finder makes `Timezone.app`.
+3. Move `Timezone.app` to the Applications folder.
+4. Open the app.
+   On the first open, macOS asks you to confirm that the app comes from the Internet.
+   Click Open.
+   The app shows as a globe icon in the menu bar.
+   The app has no Dock icon and no window.
+
+The app needs macOS 27 or later and a Mac with Apple silicon.
+
+The app has a Developer ID signature, and Apple notarizes it.
+
 ## Features
 
 - All locations are visible at once. The popover never scrolls.
@@ -21,20 +40,6 @@ A slider answers the question "What time is it there when it is X here?".
 - The app uses no network.
 - The app has no analytics and no telemetry.
 - The app runs in the App Sandbox.
-
-## Requirements
-
-- macOS 27 or later.
-- A Mac with Apple silicon.
-
-## Install
-
-1. Download `timezone-<version>.zip` from the [latest release](https://github.com/jonikanerva/timezone/releases/latest).
-2. Open the zip.
-3. Move `Timezone.app` to the Applications folder.
-4. Open the app.
-
-The app has a Developer ID signature, and Apple notarizes it.
 
 ## Build from source
 

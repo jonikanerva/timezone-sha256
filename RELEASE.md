@@ -125,3 +125,7 @@ Type your macOS login password and click Always Allow.
    macOS shows only the question that the app was downloaded from the Internet, with an Open button.
    macOS must not show a "cannot be opened" or "Apple could not verify" message.
    Finder > Get Info on the app must show the new version.
+6. Update the download link in `README.md`.
+   Set the link text to `Download Timezone <version>`.
+   Set the link to `https://github.com/jonikanerva/timezone/releases/download/v<version>/timezone-<version>.zip`.
+   Merge the change to `main`.
