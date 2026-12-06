@@ -113,10 +113,10 @@ Type your macOS login password and click Always Allow.
    At the end, `make release` prints these commands with the version, the commit, and the SHA-256 filled in:
 
    ```sh
-   git tag -s v<version> -m "timezone <version>" <commit>
+   git tag -s v<version> -m "Timezone <version>" <commit>
    git push origin v<version>
    gh release create v<version> build/release/timezone-<version>.zip --verify-tag \
-     --title "timezone <version>" --notes "SHA-256: <SHA-256>"
+     --title "Timezone <version>" --notes "SHA-256: <SHA-256>"
    ```
 
 5. Check the release.

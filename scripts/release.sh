@@ -110,7 +110,7 @@ if [[ "$MODE" == release ]]; then
     identities="$(security find-identity -v -p codesigning 2>&1 || true)"
     if ! grep -F "\"$SIGNING_IDENTITY: " <<<"$identities" | grep -F "($TEAM_ID)\"" >/dev/null; then
         fail "no valid \"$SIGNING_IDENTITY\" certificate for team $TEAM_ID is in the keychain" \
-            "create it in Xcode > Settings > Accounts > Manage Certificates > + > Developer ID Application, then check: security find-identity -v -p codesigning"
+            "create it as RELEASE.md one-time step 1 describes, then check: security find-identity -v -p codesigning"
     fi
     info "signing identity: $SIGNING_IDENTITY ($TEAM_ID)"
 
@@ -400,9 +400,9 @@ else
     The package is signed, notarized, and stapled. Nothing is published yet.
     To publish it, run these commands (RELEASE.md):
 
-      git tag -s v$version -m "timezone $version" $commit
+      git tag -s v$version -m "Timezone $version" $commit
       git push origin v$version
       gh release create v$version $quoted_zip --verify-tag \\
-        --title "timezone $version" --notes "SHA-256: $sha256"
+        --title "Timezone $version" --notes "SHA-256: $sha256"
 EOF
 fi
