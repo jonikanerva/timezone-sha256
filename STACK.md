@@ -35,6 +35,8 @@ Technology, commands, and evidence. Use with `DOCTRINE.md` and `CLAUDE.md`.
 - **App type:** agent app (`INFOPLIST_KEY_LSUIElement = YES`). No Dock icon,
   no window at launch. An AppKit life cycle (`@main` with
   `NSApplication.run()`) starts the app. The app has no SwiftUI `App`.
+- **App category:** Utilities
+  (`INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.utilities`).
 
 ## 1. Language and runtime
 
