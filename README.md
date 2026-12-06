@@ -15,26 +15,34 @@ A slider answers the question "What time is it there when it is X here?".
 - The clock uses the 12-hour or the 24-hour format.
 - The app can open at login.
 
-## Privacy
+## Install
 
-- All data stays on the device.
-- The app uses no network.
-- The app has no analytics and no telemetry.
-- The app runs in the App Sandbox.
+[Download Timezone 1.0](https://github.com/jonikanerva/timezone/releases/download/v1.0/timezone-1.0.zip).
+All releases are at https://github.com/jonikanerva/timezone/releases.
+
+1. Download the zip with the link above.
+2. Double-click the zip to open it.
+   Finder makes `Timezone.app`.
+3. Move `Timezone.app` to the Applications folder.
+4. Open the app.
+   On the first open, macOS asks you to confirm that the app comes from the Internet.
+   Click Open.
+   The app shows as a globe icon in the menu bar.
+   The app has no Dock icon and no window.
+
+The app has a Developer ID signature, and Apple notarizes it.
 
 ## Requirements
 
 - macOS 27 or later.
 - A Mac with Apple silicon.
 
-## Install
+## Privacy
 
-1. Download `timezone-<version>.zip` from the [latest release](https://github.com/jonikanerva/timezone/releases/latest).
-2. Open the zip.
-3. Move `Timezone.app` to the Applications folder.
-4. Open the app.
-
-The app has a Developer ID signature, and Apple notarizes it.
+- All data stays on the device.
+- The app uses no network.
+- The app has no analytics and no telemetry.
+- The app runs in the App Sandbox.
 
 ## Build from source
 
